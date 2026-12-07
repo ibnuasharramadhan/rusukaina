@@ -23,10 +23,11 @@ export function Latihan({ params }: { params: URLSearchParams }) {
   const setView = (x: View) => { location.hash = href('latihan', { v: x }) }
   const t = today()
   const no = weekOf(t)?.no
-  const weeks = plan().weeks.length
+  const p = plan()
+  const weeks = p.weeks.length
   return (
     <div className="page">
-      <PageHeader eyebrow={no ? `Minggu ${no} dari ${weeks}` : t > plan().weeks[weeks - 1].end ? 'Program selesai' : 'Program belum mulai'} title="Latihan" />
+      <PageHeader eyebrow={no ? `Minggu ${no} dari ${weeks}${p.name ? ` · ${p.name}` : ''}` : t > p.end ? 'Program selesai' : 'Program belum mulai'} title="Latihan" />
       <Segmented<View> value={view} onChange={setView} options={[{ value: 'jadwal', label: 'Jadwal' }, { value: 'riwayat', label: 'Riwayat' }, { value: 'progres', label: 'Progres' }]} />
       {view === 'jadwal' && <Schedule />}
       {view === 'riwayat' && <History />}

@@ -143,6 +143,7 @@ function GymGuide() {
 
 function RaceDay() {
   const { profile } = useData()
+  if (!plan().raceTips.length) return null
   return (
     <Card title={`Strategi race ${formatDate(profile.raceDate)}`}>
       <ul className="small">{plan().raceTips.map((tip) => <li key={tip}>{tip}</li>)}</ul>
@@ -198,7 +199,7 @@ function PlanCard() {
   return (
     <Card title="Rencana latihan">
       <p className="small">
-        <b>{profile.raceName}</b> · {formatDate(profile.raceDate)}. {p.weeks.length} minggu, mulai {formatDate(p.start)}.{' '}
+        {p.name ? <b>{p.name}</b> : <><b>{profile.raceName}</b> · {formatDate(profile.raceDate)}</>}. {p.weeks.length} minggu, {formatDate(p.start)} – {formatDate(p.end)}.{' '}
         {generated ? 'Disusun otomatis dari jawabanmu.' : 'Rencana dari coach.'}
       </p>
       <a className="btn small" href={href('mulai')}>Susun ulang rencana</a>
