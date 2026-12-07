@@ -139,7 +139,7 @@ export async function analyzeFood(
         }
       }
       const st = body.error?.status
-      if (res.status === 400 && /API key/i.test(body.error?.message ?? '')) throw new Error('API key Gemini tidak valid. Cek lagi di Info.')
+      if (res.status === 400 && /API key/i.test(body.error?.message ?? '')) throw new Error('API key Gemini tidak valid. Cek lagi di Saya › Analisa foto makanan.')
       if (res.status === 403 || st === 'PERMISSION_DENIED') throw new Error('API key Gemini ditolak. Buat key baru di Google AI Studio.')
       if (res.status >= 500) {
         busy++
@@ -154,5 +154,5 @@ export async function analyzeFood(
   if (net) throw new Error('Koneksi ke Gemini terputus berkali-kali. Cek sinyal, lalu ketuk Hitung dengan AI lagi; tulisanmu tidak hilang.')
   if (busy) throw new Error('Server Gemini sedang penuh. Coba lagi beberapa menit lagi, atau pakai daftar makanan di bawah.')
   if (quota) throw new Error('Kuota gratis Gemini hari ini habis. Coba lagi besok, atau pakai daftar makanan di bawah.')
-  throw new Error('Model Gemini tidak ditemukan. Kosongkan kolom model di Info › Analisa foto makanan.')
+  throw new Error('Model Gemini tidak ditemukan. Kosongkan kolom model di Saya › Analisa foto makanan.')
 }

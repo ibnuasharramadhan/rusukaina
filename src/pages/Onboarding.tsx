@@ -72,7 +72,7 @@ export function Onboarding() {
     }
     await saveProfile(p)
     celebrate(origin)
-    location.hash = href('hari-ini')
+    location.hash = href('beranda')
     await refresh()
   }
 
@@ -148,7 +148,7 @@ export function Onboarding() {
       {err && <p className="error" role="alert">{err}</p>}
       <div className="row">
         {step > 0 && <button className="btn ghost" onClick={() => { setErr(''); setStep(step - 1) }}>Kembali</button>}
-        {!needsOnboarding && step === 0 && <a className="btn ghost" href={href('info')}>Batal</a>}
+        {!needsOnboarding && step === 0 && <a className="btn ghost" href={href('saya')}>Batal</a>}
         <span className="grow" />
         {step < 2 ? <button className="btn primary" onClick={next}>Lanjut</button> : <button className="btn primary" onClick={finish} disabled={!input}>Mulai latihan</button>}
       </div>

@@ -2,11 +2,12 @@
 // (Ibnu) atau disusun generator dari jawaban onboarding. Semua layar membaca
 // lewat plan(), sessionOn() dan weekOf() di sini.
 
-import type { ISODate } from '../lib/date'
+import { today, type ISODate } from '../lib/date'
 import type { PlannedSession, PlanWeek, Profile } from '../lib/types'
 import { GYM, type Exercise } from './gym'
 import { generatePlan } from './generator'
 import { IBNU_PLAN, IBNU_PROFILE } from './presets/ibnu'
+import { IBNU_BASE_PLAN } from './presets/ibnuBase'
 
 export interface WeekSpec extends PlanWeek {
   longMin?: number
@@ -18,6 +19,8 @@ export interface WeekSpec extends PlanWeek {
 
 export interface Plan {
   id: string
+  /** Nama fase/rencana; kalau kosong pakai nama race di profil. */
+  name?: string
   start: ISODate
   end: ISODate
   weeks: WeekSpec[]
@@ -35,7 +38,12 @@ let active: Plan = IBNU_PLAN
 
 export function planFor(profile: Profile): Plan {
   const src = profile.plan ?? { kind: 'preset', id: 'ibnu-ui7k' }
-  return src.kind === 'generated' ? generatePlan(src.input) : IBNU_PLAN
+  return src.kind === 'generated' ? generatePlan(src.input) : ibnuPlanOn(today())
+}
+
+/** Preset Ibnu berganti fase otomatis: sampai race UI Ultra pakai rencana lama, sesudahnya fase base 5K. */
+export function ibnuPlanOn(date: ISODate): Plan {
+  return date > IBNU_PLAN.end ? IBNU_BASE_PLAN : IBNU_PLAN
 }
 
 export function setActivePlan(p: Plan) {

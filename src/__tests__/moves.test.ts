@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { extraExercises, GYM, moveFor } from '../data/gym'
 import { LEN, matchMove, MOVES, sideBody, type MoveId, type SidePose } from '../data/moves'
-import { gymProgram, planFor, setActivePlan } from '../data/plan'
-import { IBNU_GYM, IBNU_PROFILE } from '../data/presets/ibnu'
+import { gymProgram, ibnuPlanOn, setActivePlan } from '../data/plan'
+import { IBNU_GYM } from '../data/presets/ibnu'
 import type { GymLog } from '../lib/types'
 
 const reach = (a: [number, number], b: [number, number]) => Math.hypot(a[0] - b[0], a[1] - b[1])
@@ -35,9 +35,14 @@ describe('animasi gerakan', () => {
 
 describe('program gym per rencana', () => {
   it('Ibnu memakai program sendiri, Gym B tubuh atas + punggung', () => {
-    setActivePlan(planFor(IBNU_PROFILE))
+    setActivePlan(ibnuPlanOn('2026-11-20'))
     expect(gymProgram('B').map((e) => e.name)).toEqual(['Lat pulldown', 'Seated row', 'Shoulder press', 'Pectoral fly', 'Lateral raise', 'Triceps kickback', 'Cable pushdown'])
     expect(gymProgram('A')[0].name).toBe('Leg press')
+    // Fase base 5K (sejak 7 Des): Gym B tetap diawali gerakan tarik, plus glute bridge & side plank.
+    setActivePlan(ibnuPlanOn('2026-12-10'))
+    expect(gymProgram('B').slice(0, 3).map((e) => e.name)).toEqual(['Lat pulldown', 'Seated row', 'Shoulder press'])
+    expect(gymProgram('B').every((e) => e.move)).toBe(true)
+    expect(gymProgram('A').every((e) => e.move)).toBe(true)
   })
   it('latihan tambahan dihitung terhadap program yang aktif', () => {
     const g: GymLog = { id: 'g', date: '2026-11-05', workout: 'B', createdAt: 0, updatedAt: 0, exercises: [

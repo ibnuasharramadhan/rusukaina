@@ -146,8 +146,8 @@ export async function handleStravaRedirect(): Promise<string | null> {
   if (!q.has('code') && !q.has('error')) return null
   const expected = sessionStorage.getItem(STATE_KEY)
   sessionStorage.removeItem(STATE_KEY)
-  history.replaceState(null, '', `${location.pathname}#/info`)
-  // replaceState tidak memicu hashchange; router perlu tahu supaya pindah ke Info.
+  history.replaceState(null, '', `${location.pathname}#/saya`)
+  // replaceState tidak memicu hashchange; router perlu tahu supaya pindah ke Saya.
   window.dispatchEvent(new HashChangeEvent('hashchange'))
   if (q.get('error')) return 'Strava tidak jadi dihubungkan.'
   if (!expected || q.get('state') !== expected) return 'Gagal menghubungkan Strava: sesi login tidak cocok, coba lagi.'

@@ -2,14 +2,35 @@ import { useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { withViewTransition } from './motion'
 
-export type Route = 'hari-ini' | 'jadwal' | 'catat' | 'progres' | 'info' | 'mulai'
-const ROUTES: Route[] = ['hari-ini', 'jadwal', 'catat', 'progres', 'info', 'mulai']
+export type Route = 'beranda' | 'latihan' | 'catat' | 'kesehatan' | 'saya' | 'mulai'
+const ROUTES: Route[] = ['beranda', 'latihan', 'catat', 'kesehatan', 'saya', 'mulai']
+
+/** Alamat lama (sebelum revamp 4 tab) tetap jalan: bookmark, notifikasi, dan link Strava. */
+const ALIASES: Record<string, [Route, Record<string, string>]> = {
+  'hari-ini': ['beranda', {}],
+  jadwal: ['latihan', { v: 'jadwal' }],
+  progres: ['latihan', { v: 'progres' }],
+  info: ['saya', {}],
+}
 
 /** Router hash sederhana: "#/catat?tab=gym&date=2026-10-05". Hash dipakai supaya jalan di hosting statis mana pun. */
 export function parseHash(hash: string): { route: Route; params: URLSearchParams } {
   const [path, query = ''] = hash.replace(/^#\/?/, '').split('?')
-  const route = (ROUTES as string[]).includes(path) ? (path as Route) : 'hari-ini'
-  return { route, params: new URLSearchParams(query) }
+  const params = new URLSearchParams(query)
+  const alias = ALIASES[path]
+  if (alias) {
+    const [route, extra] = alias
+    for (const [k, v] of Object.entries(extra)) params.set(k, v)
+    return { route, params }
+  }
+  // Tensi & makan sekarang tinggal di tab Kesehatan.
+  const tab = params.get('tab')
+  if (path === 'catat' && (tab === 'harian' || tab === 'makan')) {
+    params.set('tab', tab === 'harian' ? 'tensi' : 'makan')
+    return { route: 'kesehatan', params }
+  }
+  const route = (ROUTES as string[]).includes(path) ? (path as Route) : 'beranda'
+  return { route, params }
 }
 
 export function useHashRoute() {
