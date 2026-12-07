@@ -1,16 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { DailyForm } from '../components/DailyForm'
-import { FoodSection } from '../components/FoodLog'
 import { ShareSheet } from '../components/ShareSheet'
 import { Icon } from '../components/icons'
 import { Card, Field, LevelBadge, num, PageHeader, Segmented } from '../components/ui'
 import { MoveToggle } from '../components/MoveDemo'
-import { extraExercises, GYM_RULES, gymSummary, moveFor } from '../data/gym'
+import { extraExercises, GYM_RULES, moveFor } from '../data/gym'
 import { gymProgram, sessionOn } from '../data/plan'
 import { importActivityFiles } from '../lib/activityFile'
 import { dayReadiness, defaultShoeId } from '../lib/body'
 import { formatDate, today } from '../lib/date'
-import { deleteDaily, deleteGym, deleteRun, saveGym, saveRun, uid } from '../lib/db'
+import { saveGym, saveRun, uid } from '../lib/db'
 import { formatDuration, formatPace, paceSecPerKm, parseDuration } from '../lib/pace'
 import { href } from '../lib/router'
 import { NO_BP_NOTE, runFlags } from '../lib/safety'
@@ -20,24 +18,18 @@ import { useData } from '../lib/store'
 import type { GymLog, GymSet, RunLog, RunType } from '../lib/types'
 import { karvonenZones, zoneFor } from '../lib/zones'
 
-type Tab = 'lari' | 'gym' | 'harian' | 'makan'
+type Tab = 'lari' | 'gym'
 
-const TYPE_LABEL: Record<RunType, string> = { treadmill: 'treadmill', outdoor: 'luar', race: 'race', walk: 'jalan kaki' }
+export const TYPE_LABEL: Record<RunType, string> = { treadmill: 'treadmill', outdoor: 'luar', race: 'race', walk: 'jalan kaki' }
 
 export function Log({ params }: { params: URLSearchParams }) {
-  const { profile } = useData()
-  const tab = (params.get('tab') as Tab) || 'lari'
+  const tab: Tab = params.get('tab') === 'gym' ? 'gym' : 'lari'
   const setTab = (t: Tab) => { location.hash = href('catat', { tab: t }) }
   return (
     <div className="page">
-      <PageHeader eyebrow={profile.trackBp ? 'Lari, gym, tensi, makan' : 'Lari, gym, HR, makan'} title="Catat" />
-      <Segmented<Tab> value={tab} onChange={setTab} options={[
-        { value: 'lari', label: 'Lari/jalan' }, { value: 'gym', label: 'Gym' }, { value: 'harian', label: profile.trackBp ? 'Tensi & HR' : 'HR & tidur' }, { value: 'makan', label: 'Makan' },
-      ]} />
-      {tab === 'lari' && <RunSection key={params.toString()} params={params} />}
-      {tab === 'gym' && <GymSection key={params.toString()} params={params} />}
-      {tab === 'harian' && <DailySection key={params.toString()} params={params} />}
-      {tab === 'makan' && <FoodSection key={params.toString()} params={params} />}
+      <PageHeader eyebrow={<a className="link" href={href('latihan', { v: 'riwayat' })}>‹ Riwayat latihan</a>} title="Catat latihan" />
+      <Segmented<Tab> value={tab} onChange={setTab} options={[{ value: 'lari', label: 'Lari / jalan' }, { value: 'gym', label: 'Gym' }]} />
+      {tab === 'gym' ? <GymSection key={params.toString()} params={params} /> : <RunSection key={params.toString()} params={params} />}
     </div>
   )
 }
@@ -45,7 +37,7 @@ export function Log({ params }: { params: URLSearchParams }) {
 // ---------- Lari
 
 function RunSection({ params }: { params: URLSearchParams }) {
-  const { runs, walks, shoes, profile, refresh, strava, stravaBusy, syncStrava } = useData()
+  const { runs, walks, shoes, profile, refresh } = useData()
   const all = [...runs, ...walks].sort((a, b) => (a.date + (a.time ?? '')).localeCompare(b.date + (b.time ?? '')))
   const editing = all.find((r) => r.id === params.get('id'))
   const initialDate = editing?.date ?? params.get('date') ?? today()
@@ -144,7 +136,7 @@ function RunSection({ params }: { params: URLSearchParams }) {
           {err && <p className="error" role="alert">{err}</p>}
           <div className="row">
             <button className="btn primary" type="submit">Simpan</button>
-            {editing && <a className="btn ghost" href={href('catat', { tab: 'lari' })}>Batal</a>}
+            {editing && <a className="btn ghost" href={href('latihan', { v: 'riwayat' })}>Batal</a>}
           </div>
         </form>
         {saved && (
@@ -156,33 +148,13 @@ function RunSection({ params }: { params: URLSearchParams }) {
           </div>
         )}
       </Card>
-      <Card title="Riwayat lari & jalan" action={strava ? <button className="link small" onClick={syncStrava} disabled={stravaBusy}>{stravaBusy ? 'Menyinkronkan…' : 'Sinkron Strava'}</button> : undefined}>
-        <FileImport existing={all} onDone={refresh} />
-        {!all.length && <p className="muted">Belum ada lari tercatat.</p>}
-        <ul className="history">
-          {[...all].reverse().map((r) => (
-            <li key={r.id}>
-              <div className="grow">
-                <b>{formatDate(r.date, true)}</b> · {TYPE_LABEL[r.type]} · {String(r.distanceKm).replace('.', ',')} km · {formatDuration(r.durationSec)}
-                <div className="muted small">
-                  Pace {formatPace(paceSecPerKm(r.distanceKm, r.durationSec))} · HR {r.avgHr ?? '–'}/{r.maxHr ?? '–'}
-                  {r.avgHr && r.avgHr > profile.easyCap && r.type !== 'race' && r.type !== 'walk' ? ' · di atas batas easy' : ''}
-                </div>
-              </div>
-              <button className="icon-btn" aria-label="Bagikan" title="Bagikan" onClick={() => setSharing(r)}><Icon name="share" size={18} /></button>
-              <a className="link" href={href('catat', { tab: 'lari', id: r.id })}>Ubah</a>
-              <DeleteBtn onConfirm={async () => { await deleteRun(r.id); await refresh() }} />
-            </li>
-          ))}
-        </ul>
-      </Card>
       {sharing && <ShareSheet run={sharing} onClose={() => setSharing(null)} />}
     </>
   )
 }
 
 /** Impor lari/jalan dari file ekspor jam (GPX, TCX, FIT), bisa beberapa sekaligus. */
-function FileImport({ existing, onDone }: { existing: RunLog[]; onDone: () => Promise<void> }) {
+export function FileImport({ existing, onDone }: { existing: RunLog[]; onDone: () => Promise<void> }) {
   const ref = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [msg, setMsg] = useState<string[]>([])
@@ -352,21 +324,6 @@ function GymSection({ params }: { params: URLSearchParams }) {
           <ul>{GYM_RULES.map((r) => <li key={r}>{r}</li>)}</ul>
         </details>
       </Card>
-      <Card title="Riwayat gym">
-        {!gym.length && <p className="muted">Belum ada sesi gym.</p>}
-        <ul className="history">
-          {[...gym].reverse().map((g) => (
-            <li key={g.id}>
-              <div className="grow">
-                <b>{formatDate(g.date, true)}</b> · Gym {g.workout}{g.rpe ? ` · RPE ${g.rpe}` : ''}
-                <div className="muted small">{gymSummary(g)}</div>
-              </div>
-              <a className="link" href={href('catat', { tab: 'gym', id: g.id })}>Ubah</a>
-              <DeleteBtn onConfirm={async () => { await deleteGym(g.id); await refresh() }} />
-            </li>
-          ))}
-        </ul>
-      </Card>
     </>
   )
 }
@@ -399,43 +356,7 @@ function RestTimer() {
   )
 }
 
-// ---------- Harian
-
-function DailySection({ params }: { params: URLSearchParams }) {
-  const { daily, profile, refresh } = useData()
-  const [date, setDate] = useState(params.get('date') ?? today())
-  return (
-    <>
-      <Card title={profile.trackBp ? 'Tensi, HR istirahat, tidur' : 'HR istirahat & tidur'}>
-        <Field label="Tanggal"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-        <DailyForm key={date} date={date} />
-      </Card>
-      <Card title="Riwayat">
-        {!daily.length && <p className="muted">Belum ada catatan.</p>}
-        <ul className="history">
-          {[...daily].reverse().map((d) => {
-            const r = dayReadiness(profile, daily, d.date)
-            return (
-              <li key={d.date}>
-                <div className="grow">
-                  <b>{formatDate(d.date, true)}</b>{profile.trackBp && ` · ${[d.sys && d.dia ? `${d.sys}/${d.dia}` : null, d.sysPm && d.diaPm ? `malam ${d.sysPm}/${d.diaPm}` : null].filter(Boolean).join(' · ') || '–'}`} · HR {d.restingHr ?? '–'}
-                  {d.sleepHours != null && ` · tidur ${d.sleepHours} j`}
-                  {d.dizzy && ' · pusing'}{d.dryCough && ' · batuk kering'}
-                  {!!d.painAreas?.length && ` · nyeri ${d.painAreas.join(', ').toLowerCase()}${d.painScore ? ` ${d.painScore}/10` : ''}`}
-                  <div><LevelBadge level={r.level} /></div>
-                </div>
-                <button className="link" onClick={() => setDate(d.date)}>Ubah</button>
-                <DeleteBtn onConfirm={async () => { await deleteDaily(d.date); await refresh() }} />
-              </li>
-            )
-          })}
-        </ul>
-      </Card>
-    </>
-  )
-}
-
-function DeleteBtn({ onConfirm }: { onConfirm: () => void }) {
+export function DeleteBtn({ onConfirm }: { onConfirm: () => void }) {
   const [ask, setAsk] = useState(false)
   if (!ask) return <button className="link danger" onClick={() => setAsk(true)}>Hapus</button>
   return (

@@ -119,7 +119,7 @@ export function Today() {
       )}
 
       {lastRun && (
-        <Card title="Lari terakhir" action={<a className="link" href={href('progres')}>Progres <Icon name="chevron" size={14} /></a>}>
+        <Card title="Lari terakhir" action={<a className="link" href={href('latihan', { v: 'riwayat' })}>Riwayat <Icon name="chevron" size={14} /></a>}>
           <p className="small muted run-meta">{formatDate(lastRun.date, true)} · {lastRun.type}</p>
           <div className="big-stats">
             <BigStat value={<CountUp value={lastRun.distanceKm} decimals={2} />} unit="km" />
@@ -132,7 +132,7 @@ export function Today() {
       )}
 
       {upcoming.length > 0 && (
-        <Card title="Berikutnya" action={<a className="link" href={href('jadwal')}>Jadwal <Icon name="chevron" size={14} /></a>}>
+        <Card title="Berikutnya" action={<a className="link" href={href('latihan')}>Jadwal <Icon name="chevron" size={14} /></a>}>
           <ol className="timeline">
             {upcoming.map((s) => (
               <li key={s.date}>
@@ -153,7 +153,7 @@ export function Today() {
           <p className="grow">
             <b>Sepatu {x.name} sudah {String(x.km).replace('.', ',')} km</b> dari batas {x.limitKm} km.{' '}
             {x.km >= x.limitKm ? 'Bantalannya sudah banyak berkurang; saatnya ganti.' : 'Mulai siapkan pengganti.'}{' '}
-            <a className="link" href={href('info')}>Kelola sepatu</a>
+            <a className="link" href={href('saya')}>Kelola sepatu</a>
           </p>
         </aside>
       ))}
@@ -179,7 +179,7 @@ export function Today() {
   )
 }
 
-function MedsCard({ profile, d, t, onSaved }: { profile: Profile; d?: DailyLog; t: string; onSaved: () => Promise<void> }) {
+export function MedsCard({ profile, d, t, onSaved }: { profile: Profile; d?: DailyLog; t: string; onSaved: () => Promise<void> }) {
   const schedule = profile.medSchedule ?? []
   const taken = d?.medDoses ?? []
   const now = new Date().toTimeString().slice(0, 5)

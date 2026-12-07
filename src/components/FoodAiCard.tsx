@@ -17,7 +17,7 @@ export function FoodAiCard() {
     if (!k) return setMsg('Tempel API key dulu.')
     const s = { key: k, model: model.trim() || DEFAULT_MODEL }
     await saveAiSettings(s)
-    setCur(s); setKey(''); setMsg('Tersimpan. Coba di Catat › Makan › Foto makanan.')
+    setCur(s); setKey(''); setMsg('Tersimpan. Coba di Kesehatan › Makan › Foto makanan.')
   }
   async function remove() {
     await saveAiSettings(null)

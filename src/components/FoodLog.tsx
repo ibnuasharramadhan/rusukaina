@@ -49,7 +49,7 @@ export function EnergySummary({ date, compact }: { date: string; compact?: boole
           {' '}Target = keluar − {DEFICIT} supaya turun ±0,5 kg/minggu.
         </p>
       ) : (
-        <p className="small">Isi tinggi badan, jenis kelamin, dan berat di <a className="link" href={href('progres')}>Progres › Komposisi tubuh</a> supaya kalori keluar dan target bisa dihitung.</p>
+        <p className="small">Isi tinggi badan, jenis kelamin, dan berat di <a className="link" href={href('kesehatan', { tab: 'tubuh' })}>Kesehatan › Tubuh</a> supaya kalori keluar dan target bisa dihitung.</p>
       )}
       {!compact && (
         <div className="macros">
@@ -71,7 +71,7 @@ function Macro({ label, v, target }: { label: string; v: number; target?: number
   )
 }
 
-/** Tab Catat › Makan. */
+/** Tab Kesehatan › Makan. */
 export function FoodSection({ params }: { params: URLSearchParams }) {
   const { foods, refresh } = useData()
   const [date, setDate] = useState(params.get('date') ?? today())
@@ -241,7 +241,7 @@ function AiPanel({ onSave }: { onSave: (items: AiFood[]) => Promise<void> }) {
   if (!settings) {
     return (
       <div className="food-block ai-setup">
-        <p className="small"><Icon name="spark" size={16} /> <b>Foto makanan, AI yang menghitung.</b> Pasang API key Gemini gratis sekali saja di <a className="link" href={href('info')}>Info › Analisa foto makanan</a>.</p>
+        <p className="small"><Icon name="spark" size={16} /> <b>Foto makanan, AI yang menghitung.</b> Pasang API key Gemini gratis sekali saja di <a className="link" href={href('saya')}>Saya › Analisa foto makanan</a>.</p>
       </div>
     )
   }

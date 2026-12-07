@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { FoodAiCard } from '../components/FoodAiCard'
+import { PasteImport } from '../components/PasteImport'
 import { ShoesCard } from '../components/ShoesCard'
 import { StravaCard } from '../components/StravaCard'
 import { Card, Field, num, PageHeader } from '../components/ui'
@@ -10,7 +11,7 @@ import { gymProgram, plan, sessionOn } from '../data/plan'
 import { disableNotif, enableNotif, notifEnabled, notifSupport, showTestNotif, type NotifSupport } from '../lib/notify'
 import { formatDate, today } from '../lib/date'
 import { href } from '../lib/router'
-import { importAll, looksLikeExport, saveProfile, wipeAll } from '../lib/db'
+import { importAll, saveProfile, wipeAll } from '../lib/db'
 import { formatMedSchedule, parseMedSchedule } from '../lib/meds'
 import { useInstallPrompt } from '../lib/pwa'
 import { STOP_SIGNS } from '../lib/safety'
@@ -18,22 +19,23 @@ import { coachSummary } from '../lib/stats'
 import { useData } from '../lib/store'
 import { ageOn, easyCapFor, karvonenZones, mafHr, observedMaxHr, recentRestingHr, tanakaMaxHr } from '../lib/zones'
 
-export function Info() {
+export function Saya() {
   const { profile } = useData()
   return (
     <div className="page">
-      <PageHeader eyebrow="Zona, aturan, data" title="Info & pengaturan" />
+      <PageHeader eyebrow="Data, pengaturan, panduan" title="Saya" />
+      <DataTools />
       <PlanCard />
+      <ProfileForm key={`${profile.restingHrBaseline}-${profile.maxHr}-${profile.easyCap}`} />
+      <ShoesCard />
       <NotifCard />
       <StravaCard />
-      <ShoesCard />
       <FoodAiCard />
+      <h2 className="section-h">Panduan</h2>
       <Zones />
       <Safety />
       <GymGuide />
       <RaceDay />
-      <DataTools />
-      <ProfileForm key={`${profile.restingHrBaseline}-${profile.maxHr}-${profile.easyCap}`} />
       <About />
     </div>
   )
@@ -209,10 +211,7 @@ function DataTools() {
   const { runs, walks, daily, gym, foods, profile, refresh } = useData()
   const [msg, setMsg] = useState('')
   const [confirmWipe, setConfirmWipe] = useState(false)
-  const [pasted, setPasted] = useState('')
   const fileRef = useRef<HTMLInputElement>(null)
-  const pasteMsgRef = useRef<HTMLParagraphElement>(null)
-  const [pasteOpen, setPasteOpen] = useState(false)
   const summary = coachSummary({ runs, walks, daily, gym, foods, until: today(), days: 7, medTimes: profile.medSchedule?.map((x) => x.time) })
 
   async function doExport() {
@@ -231,12 +230,6 @@ function DataTools() {
       setMsg(`Gagal impor: ${e instanceof SyntaxError ? "teks bukan JSON yang utuh, pastikan tersalin semua" : (e as Error).message}`)
       return false
     }
-  }
-
-  async function importPasted(text: string) {
-    ;(document.activeElement as HTMLElement | null)?.blur()
-    if (await doImport(text)) setPasted('')
-    requestAnimationFrame(() => pasteMsgRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }))
   }
 
   async function copySummary() {
@@ -264,26 +257,11 @@ function DataTools() {
         <button className="btn" onClick={() => fileRef.current?.click()}>Impor JSON</button>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) await doImport(await f.text()) }} />
       </div>
-      {msg && !pasteOpen && <p role="status" className="small">{msg}</p>}
-      <details onToggle={(e) => setPasteOpen(e.currentTarget.open)}>
+      {msg && <p role="status" className="small">{msg}</p>}
+      <details>
         <summary className="small">Tempel teks JSON</summary>
-        <p className="hint">Kalau file tidak bisa diunduh, salin isi JSON dari chat lalu tempel di sini.</p>
-        <textarea
-          aria-label="Teks JSON untuk impor"
-          rows={5}
-          value={pasted}
-          onChange={(e) => setPasted(e.target.value)}
-          onPaste={(e) => {
-            // Teks hasil tempel yang utuh langsung diimpor, supaya tidak perlu mencari tombol di balik keyboard.
-            const text = e.clipboardData.getData('text')
-            if (!looksLikeExport(text)) return
-            e.preventDefault()
-            setPasted(text)
-            void importPasted(text)
-          }}
-        />
-        <button className="btn primary block" disabled={!pasted.trim()} onClick={() => importPasted(pasted)}>Impor teks</button>
-        {msg && <p ref={pasteMsgRef} role="status" className="small paste-msg">{msg}</p>}
+        <p className="hint">Kalau file tidak bisa diunduh, salin isi JSON dari chat lalu tempel di sini. Bisa juga lewat tombol + › Tempel dari coach.</p>
+        <PasteImport />
       </details>
       <details>
         <summary className="small">Pratinjau ringkasan</summary>
