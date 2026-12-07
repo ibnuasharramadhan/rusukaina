@@ -668,3 +668,19 @@ details summary { cursor: pointer; font-weight: 600; }
 .section-h { font-size: 1.05rem; margin: 12px 4px 0; color: var(--ink-2); }
 .past-weeks > summary { padding: 10px 4px; color: var(--muted); font-weight: 600; cursor: pointer; }
 .past-weeks[open] { display: grid; gap: 12px; }
+/* Beranda: langkah hari ini + ringkasan */
+.now-steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; }
+.now-steps li { flex: 1; display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-radius: 12px; background: var(--surface-2); color: var(--muted); font-size: 0.8rem; font-weight: 600; min-width: 0; }
+.now-steps li > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.now-steps .ns-n { width: 20px; height: 20px; flex: none; border-radius: 50%; display: grid; place-items: center; background: var(--surface); font-size: 0.72rem; }
+.now-steps li.cur { background: var(--accent-fill); color: var(--accent-ink); }
+.now-steps li.cur .ns-n { background: rgba(255, 255, 255, 0.25); }
+.now-steps li.done { background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good-ink); }
+.now-steps li.done .ns-n { background: var(--good); color: #fff; }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.tile { display: grid; gap: 2px; align-content: start; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); color: var(--ink); text-decoration: none; }
+.tile-l { display: flex; align-items: center; gap: 4px; font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+.tile-v { font-family: var(--font-num); font-size: 1.7rem; font-weight: 700; line-height: 1.1; }
+.tile-v.lv-yellow { color: #a16207; } .tile-v.lv-red { color: var(--critical-text); } .tile-v.lv-green { color: var(--good-ink); }
+.tile-s { font-size: 0.75rem; color: var(--muted); }
+.tile .btn { margin-top: 4px; font-size: 0.75rem; }

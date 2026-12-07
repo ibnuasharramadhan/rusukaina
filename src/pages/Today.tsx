@@ -2,18 +2,18 @@ import { useState } from 'react'
 import { DailyForm } from '../components/DailyForm'
 import { EnergySummary } from '../components/FoodLog'
 import { Icon } from '../components/icons'
-import { Card, CountUp, KIND, KindIcon, LEVEL_LABEL } from '../components/ui'
+import { Card, CountUp, KIND, LEVEL_LABEL } from '../components/ui'
 import { WeekRings } from '../components/WeekRings'
 import { celebrate, originOf } from '../lib/motion'
 import { plan, sessionOn, weekOf } from '../data/plan'
 import { downloadBackup } from '../lib/backup'
-import { addDays, diffDays, formatDate, toISO, today } from '../lib/date'
+import { diffDays, formatDate, toISO, today } from '../lib/date'
 import { saveDaily, setMark } from '../lib/db'
 import { hasCheckin, newMedUntil, overdueDoses } from '../lib/meds'
 import { formatDuration, formatPace, paceSecPerKm } from '../lib/pace'
 import { href } from '../lib/router'
-import { bpLevel, restingHrVerdict, runFlags, sleepVerdict, STOP_SIGNS, type Level, type Readiness } from '../lib/safety'
-import { backupDue, raceResult, runRuleWarnings, statusOf } from '../lib/stats'
+import { bpLevel, restingHrVerdict, sleepVerdict, STOP_SIGNS, type Level, type Readiness } from '../lib/safety'
+import { backupDue, bpAverage, raceResult, runRuleWarnings, statusOf } from '../lib/stats'
 import { dayReadiness, shoeKm, shoeState } from '../lib/body'
 import { useData } from '../lib/store'
 import type { DailyLog, PlannedSession, Profile, RunLog } from '../lib/types'
@@ -33,9 +33,7 @@ export function Today() {
   const daysToRace = diffDays(t, profile.raceDate)
   const markMap = new Map(marks.map((m) => [m.date, m]))
   const status = session ? statusOf(session, markMap, runs, gym, walks) : null
-  const lastRun = runs[runs.length - 1]
-  const { start: planStart, end: planEnd, schedule, weeks } = plan()
-  const upcoming = schedule.filter((s) => s.date > t && s.kind !== 'rest').slice(0, 3)
+  const { start: planStart, end: planEnd, weeks } = plan()
   const daysAfterRace = diffDays(profile.raceDate, t)
   const result = raceResult(runs, profile.raceDate)
   // Hasil race tampil sampai 2 minggu setelahnya; di hari H, kartu sesi sudah punya tombol "Catat lari".
@@ -44,6 +42,14 @@ export function Today() {
   const planDays = diffDays(planStart, planEnd)
   const planPct = Math.min(1, Math.max(0, diffDays(planStart, t) / planDays))
   const wornShoes = shoes.filter((x) => !x.retired).map((x) => ({ ...x, km: shoeKm(x, [...runs, ...walks]) })).filter((x) => shoeState(x.km, x.limitKm) !== 'ok')
+
+  const needCheckin = !hasCheckin(d) || editing
+  const rest = !session || session.kind === 'rest'
+  const steps: Step[] = [
+    { label: 'Cek pagi', done: !needCheckin },
+    { label: rest ? 'Istirahat' : KIND[session!.kind].label, done: rest || !!status },
+    { label: 'Selesai', done: (rest && !needCheckin) || status === 'done' || status === 'swapped' },
+  ]
 
   async function mark(st: 'done' | 'skipped' | null, origin?: { x: number; y: number }) {
     if (st === 'done') celebrate(origin)
@@ -84,32 +90,31 @@ export function Today() {
         </aside>
       )}
 
-      {!hasCheckin(d) || editing ? (
-        <Card title="Cek kesiapan" className="ready lv-unknown">
-          <p className="small muted">Isi sebelum latihan. Aplikasi akan menyesuaikan sesi hari ini.</p>
+      <NowSteps steps={steps} />
+
+      {needCheckin && (
+        <Card title="Cek pagi" className="ready lv-unknown">
+          <p className="small muted">30 detik sebelum latihan. Sesi hari ini menyesuaikan hasilnya.</p>
           <DailyForm date={t} compact onSaved={() => setEditing(false)} />
         </Card>
-      ) : (
-        <ReadinessCard d={d!} r={r} baseline={profile.restingHrBaseline} trackBp={profile.trackBp} onEdit={() => setEditing(true)} />
       )}
-
-      {profile.medName && !!profile.medSchedule?.length && <MedsCard profile={profile} d={d} t={t} onSaved={refresh} />}
 
       {session ? (
         <TodaySession session={session} easyCap={profile.easyCap} canTrain={r.level === 'unknown' || r.canTrain} noStrides={r.noStrides} stridesNote={medWeekUntil ? 'Minggu pertama obat baru: lewati strides, lari easy saja.' : 'Tensi belum terpantau di bawah 140/90: lewati strides, lari easy saja.'} status={status} onMark={mark} ruleWarnings={runRuleWarnings(t, runs)} />
       ) : (
         <Card title="Hari ini">
           <p>{t < planStart ? `Program mulai ${formatDate(planStart)}.` : t > planEnd ? `Program menuju ${profile.raceName} sudah selesai. Saatnya menyusun rencana berikutnya.` : 'Tidak ada sesi.'}</p>
+          {t > planEnd && <a className="btn small" href={href('mulai')}>Susun rencana baru</a>}
         </Card>
       )}
 
-      <WeekRings t={t} runs={runs} walks={walks} gym={gym} marks={marks} />
+      {!needCheckin && <ReadinessCard d={d!} r={r} baseline={profile.restingHrBaseline} trackBp={profile.trackBp} onEdit={() => setEditing(true)} />}
 
-      <Card title="Kalori hari ini" action={<a className="link" href={href('catat', { tab: 'makan' })}>Catat makan <Icon name="chevron" size={14} /></a>}>
-        <EnergySummary date={t} compact />
-      </Card>
+      <QuickTiles profile={profile} daily={daily} d={d} t={t} onSaved={refresh} />
 
       {showRace && <RaceResultCard name={profile.raceName} date={profile.raceDate} result={result} />}
+
+      <WeekRings t={t} runs={runs} walks={walks} gym={gym} marks={marks} />
 
       {week?.note && (
         <aside className="note">
@@ -118,34 +123,9 @@ export function Today() {
         </aside>
       )}
 
-      {lastRun && (
-        <Card title="Lari terakhir" action={<a className="link" href={href('latihan', { v: 'riwayat' })}>Riwayat <Icon name="chevron" size={14} /></a>}>
-          <p className="small muted run-meta">{formatDate(lastRun.date, true)} · {lastRun.type}</p>
-          <div className="big-stats">
-            <BigStat value={<CountUp value={lastRun.distanceKm} decimals={2} />} unit="km" />
-            <BigStat value={formatPace(paceSecPerKm(lastRun.distanceKm, lastRun.durationSec))} unit="/km" />
-            <BigStat value={formatDuration(lastRun.durationSec)} unit="waktu" />
-            {lastRun.avgHr && <BigStat value={<CountUp value={lastRun.avgHr} />} unit={lastRun.maxHr ? `bpm · maks ${lastRun.maxHr}` : 'bpm'} tone={lastRun.avgHr > profile.easyCap ? 'warn' : undefined} />}
-          </div>
-          {runFlags(lastRun, profile.easyCap).map((f) => <p key={f} className="flag"><Icon name="alert" size={16} /> {f}</p>)}
-        </Card>
-      )}
-
-      {upcoming.length > 0 && (
-        <Card title="Berikutnya" action={<a className="link" href={href('latihan')}>Jadwal <Icon name="chevron" size={14} /></a>}>
-          <ol className="timeline">
-            {upcoming.map((s) => (
-              <li key={s.date}>
-                <KindIcon kind={s.kind} />
-                <span className="grow">
-                  <span className="tl-when">{s.date === addDays(t, 1) ? 'Besok' : formatDate(s.date, true)}</span>
-                  <span className="tl-title">{s.title}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </Card>
-      )}
+      <Card title="Kalori hari ini" action={<a className="link" href={href('kesehatan', { tab: 'makan' })}>Catat makan <Icon name="chevron" size={14} /></a>}>
+        <EnergySummary date={t} compact />
+      </Card>
 
       {wornShoes.map((x) => (
         <aside key={x.id} className="note">
@@ -348,5 +328,61 @@ function RaceResultCard({ name, date, result }: { name: string; date: string; re
       </div>
       {result.notes && <p className="small">{result.notes}</p>}
     </section>
+  )
+}
+
+type Step = { label: string; done: boolean }
+
+/** Tiga langkah hari ini, supaya jelas apa yang perlu dilakukan sekarang. */
+function NowSteps({ steps }: { steps: Step[] }) {
+  const cur = steps.findIndex((x) => !x.done)
+  return (
+    <ol className="now-steps" aria-label="Langkah hari ini">
+      {steps.map((x, i) => (
+        <li key={i} className={x.done ? 'done' : i === cur ? 'cur' : ''} aria-current={i === cur ? 'step' : undefined}>
+          <span className="ns-n">{x.done ? <Icon name="check" size={14} /> : i + 1}</span>
+          <span>{x.label}</span>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** Ringkasan tensi dan obat. Dosis berikutnya bisa ditandai langsung dari sini. */
+function QuickTiles({ profile, daily, d, t, onSaved }: { profile: Profile; daily: DailyLog[]; d?: DailyLog; t: string; onSaved: () => Promise<void> }) {
+  const bp = bpAverage(daily, 7, t)
+  const schedule = profile.medSchedule ?? []
+  const taken = d?.medDoses ?? []
+  const next = schedule.find((x) => !taken.includes(x.time))
+  const now = new Date().toTimeString().slice(0, 5)
+  const late = next && overdueDoses(schedule, taken, now).some((x) => x.time === next.time)
+  async function take() {
+    if (!next) return
+    const list = [...taken, next.time].sort()
+    await saveDaily({ ...(d ?? { date: t }), medDoses: list, medTaken: list.length >= schedule.length ? true : undefined, updatedAt: Date.now() })
+    await onSaved()
+  }
+  const meds = !!profile.medName && schedule.length > 0
+  if (!profile.trackBp && !meds) return null
+  return (
+    <div className="tiles">
+      {profile.trackBp && (
+        <a className="tile" href={href('kesehatan', { tab: 'tensi' })}>
+          <span className="tile-l"><Icon name="drop" size={14} /> Tensi 7 hari</span>
+          <span className={`tile-v num lv-${bp ? bpLevel(bp.sys, bp.dia) : 'unknown'}`}>{bp ? `${bp.sys}/${bp.dia}` : '–'}</span>
+          <span className="tile-s">{bp ? `rata-rata ${bp.n} hari · grafik ›` : 'belum ada catatan'}</span>
+        </a>
+      )}
+      {meds && (
+        <div className="tile">
+          <span className="tile-l"><Icon name="pill" size={14} /> Obat</span>
+          <span className="tile-v num">{taken.length}/{schedule.length}</span>
+          {next && <span className="tile-s">{next.label ?? profile.medName}</span>}
+          {next ? (
+            <button className={`btn small ${late ? 'primary' : ''}`} onClick={take}>Minum {next.time} ✓</button>
+          ) : <span className="tile-s">Semua dosis hari ini</span>}
+        </div>
+      )}
+    </div>
   )
 }
