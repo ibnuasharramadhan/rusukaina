@@ -72,3 +72,8 @@ export const MAX_RUNS_PER_WEEK = 3
 
 export const RUN_RULES =
   'Aturan lari: maks 3 lari per minggu, tidak lari 2 hari berturut-turut, dan hari gym/libur tidak diganti lari.'
+
+/** Rencana dari coach (preset Ibnu). Teman yang memakai rencana otomatis tidak punya coach. */
+export function hasCoach(profile: Pick<Profile, 'plan'>): boolean {
+  return profile.plan?.kind !== 'generated'
+}
