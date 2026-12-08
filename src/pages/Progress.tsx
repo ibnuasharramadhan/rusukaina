@@ -1,8 +1,8 @@
 import { BarChart, LineChart } from '../components/charts'
 import { Card, Stat } from '../components/ui'
-import { focusOf, plan, weekOf } from '../data/plan'
+import { focusOf, weekOf } from '../data/plan'
 import { gymVolume } from '../lib/gymSets'
-import { addDays, today } from '../lib/date'
+import { addDays, formatDate, mondayOf, today } from '../lib/date'
 import { formatPace, metersPerBeat, paceSecPerKm } from '../lib/pace'
 import { adherence, bpAverage, weekStats } from '../lib/stats'
 import { useData } from '../lib/store'
@@ -23,7 +23,10 @@ export function Progress() {
   const focus = focusOf(profile)
   const showRun = focus !== 'gym' || runs.length > 0
   const showGym = focus !== 'run' || gym.length > 0
-  const vol = plan().weeks.map((w) => ({ no: w.no, vol: gym.filter((g) => g.date >= w.start && g.date <= w.end).reduce((a, g) => a + gymVolume(g), 0) }))
+  // Grafik per minggu kalender (12 minggu terakhir), supaya riwayat sebelum rencana sekarang tetap terlihat.
+  const cal = Array.from({ length: 12 }, (_, i) => { const start = addDays(mondayOf(t), (i - 11) * 7); return { start, end: addDays(start, 6), label: formatDate(start) } })
+  const calVol = cal.map((w) => ({ ...w, value: gym.filter((g) => g.date >= w.start && g.date <= w.end).reduce((a, g) => a + gymVolume(g), 0) }))
+  const calKm = cal.map((w) => ({ ...w, value: Math.round(runs.filter((r) => r.date >= w.start && r.date <= w.end).reduce((a, r) => a + r.distanceKm, 0) * 10) / 10 }))
 
   return (
     <>
@@ -68,15 +71,15 @@ export function Progress() {
       </Card>
 
       {showGym && (
-        <Card title="Volume gym per minggu (kg)">
+        <Card title="Volume gym per minggu (kg, 12 minggu terakhir)">
           <p className="muted small">Total beban × repetisi semua set. Naik pelan-pelan = makin kuat; turun di minggu deload itu wajar.</p>
-          <BarChart unit="kg" bars={vol.map((w) => ({ label: String(w.no), value: w.vol, highlight: w.no === currentNo }))} />
+          <BarChart unit="kg" bars={calVol.map((w, i) => ({ label: `${w.label}`, tick: i % 3 === 2 ? w.label : '', value: w.value, highlight: i === 11 }))} />
         </Card>
       )}
 
       {showRun && (
-        <Card title="Jarak lari per minggu (km)">
-          <BarChart unit="km" bars={ws.map((w) => ({ label: String(w.no), value: w.km, highlight: w.no === currentNo }))} />
+        <Card title="Jarak lari per minggu (km, 12 minggu terakhir)">
+          <BarChart unit="km" bars={calKm.map((w, i) => ({ label: `${w.label}`, tick: i % 3 === 2 ? w.label : '', value: w.value, highlight: i === 11 }))} />
         </Card>
       )}
     </>

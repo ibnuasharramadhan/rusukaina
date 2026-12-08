@@ -739,3 +739,7 @@ details summary { cursor: pointer; font-weight: 600; }
 .pick-row.new { border: 1.5px dashed var(--accent); border-radius: 12px; padding: 12px; color: var(--accent-text); font-weight: 700; }
 .pick-list li:first-child .pick-row { border-top: 0; }
 .rest-spacer { height: 64px; }
+.history li.h-month { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; padding: 14px 0 6px; border-top: 0; }
+.history li.h-month b { font-size: 0.95rem; }
+.history li.h-month + li { border-top: 0; }
+.chip-btn .num { opacity: 0.7; margin-left: 2px; }
