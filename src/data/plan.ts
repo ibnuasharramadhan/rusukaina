@@ -19,8 +19,10 @@ export interface WeekSpec extends PlanWeek {
 
 export interface Plan {
   id: string
-  /** Nama fase/rencana; kalau kosong pakai nama race di profil. */
+  /** Nama rencana, mis. "Bangun stamina 5K" atau "Base 5K". */
   name?: string
+  /** Race di akhir rencana; kosong = rencana tanpa race. */
+  race?: { name: string; date: ISODate; km?: number }
   start: ISODate
   end: ISODate
   weeks: WeekSpec[]

@@ -168,6 +168,8 @@ export const IBNU_GYM: Record<'A' | 'B', Exercise[]> = {
 
 export const IBNU_PLAN: Plan = {
   id: 'ibnu-ui7k',
+  name: 'Menuju UI Ultra 7K',
+  race: { name: 'UI Ultra 7K', date: '2026-12-05', km: 7 },
   start: '2026-10-01',
   end: '2026-12-05',
   weeks: WEEKS,

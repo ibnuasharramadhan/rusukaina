@@ -37,7 +37,7 @@ export function parseSplits(s?: string): number[] {
 
 const km = (n: number) => n.toFixed(2).replace(/\.?0+$/, '').replace('.', ',')
 
-export function cardData(r: RunLog, profile: Pick<Profile, 'easyCap' | 'raceName' | 'raceDate'>): CardData {
+export function cardData(r: RunLog, profile: Pick<Profile, 'easyCap'>): CardData {
   const pace = paceSecPerKm(r.distanceKm, r.durationSec)
   const stats = [
     { label: 'Waktu', value: formatDuration(r.durationSec) },
@@ -49,9 +49,10 @@ export function cardData(r: RunLog, profile: Pick<Profile, 'easyCap' | 'raceName
   const easy = r.type !== 'race' && r.type !== 'walk' && r.avgHr && r.avgHr <= profile.easyCap
   const p = plan()
   const w = weekOf(r.date)
-  const left = diffDays(r.date, profile.raceDate)
+  const goal = p.race?.name ?? p.name
+  const left = p.race ? diffDays(r.date, p.race.date) : 0
   const journey = w && left >= 0
-    ? `Minggu ${w.no} dari ${p.weeks.length} · ${profile.raceName}${left > 0 ? ` · ${left} hari lagi` : ''}`
+    ? `Minggu ${w.no} dari ${p.weeks.length}${goal ? ` · ${goal}` : ''}${left > 0 ? ` · ${left} hari lagi` : ''}`
     : undefined
   const total = diffDays(p.start, p.end)
   return {

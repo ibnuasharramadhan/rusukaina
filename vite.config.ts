@@ -14,7 +14,7 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Rusukaina: Menuju UI Ultra 7K',
+        name: 'Rusukaina: latihan lari & gym',
         short_name: 'Rusukaina',
         description: 'Jadwal lari & gym, log latihan, tensi dan HR, offline.',
         lang: 'id',
