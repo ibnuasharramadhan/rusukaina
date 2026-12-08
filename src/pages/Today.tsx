@@ -12,7 +12,7 @@ import { saveDaily, setMark } from '../lib/db'
 import { hasCheckin, newMedUntil, overdueDoses } from '../lib/meds'
 import { formatDuration, formatPace, paceSecPerKm } from '../lib/pace'
 import { href } from '../lib/router'
-import { bpLevel, restingHrVerdict, sleepVerdict, STOP_SIGNS, type Level, type Readiness } from '../lib/safety'
+import { bpLevel, feelVerdict, restingHrVerdict, sleepVerdict, STOP_SIGNS, type Level, type Readiness } from '../lib/safety'
 import { backupDue, bpAverage, raceResult, runRuleWarnings, statusOf } from '../lib/stats'
 import { dayReadiness, shoeKm, shoeState } from '../lib/body'
 import { useData } from '../lib/store'
@@ -103,7 +103,7 @@ export function Today() {
       )}
 
       {session ? (
-        <TodaySession session={session} easyCap={profile.easyCap} canTrain={r.level === 'unknown' || r.canTrain} noStrides={r.noStrides} stridesNote={medWeekUntil ? 'Minggu pertama obat baru: lewati strides, lari easy saja.' : 'Tensi belum terpantau di bawah 140/90: lewati strides, lari easy saja.'} status={status} onMark={mark} ruleWarnings={runRuleWarnings(t, runs)} />
+        <TodaySession session={session} easyCap={profile.trackHr === false ? 0 : profile.easyCap} canTrain={r.level === 'unknown' || r.canTrain} noStrides={r.noStrides} stridesNote={medWeekUntil ? 'Minggu pertama obat baru: lewati strides, lari easy saja.' : 'Tensi belum terpantau di bawah 140/90: lewati strides, lari easy saja.'} status={status} onMark={mark} ruleWarnings={runRuleWarnings(t, runs)} />
       ) : (
         <Card title="Hari ini">
           <p>{t < planStart ? `Program mulai ${formatDate(planStart)}.` : t > planEnd ? `${p.name ? `Program "${p.name}"` : 'Program'} sudah selesai. Saatnya menyusun rencana berikutnya.` : 'Tidak ada sesi.'}</p>
@@ -111,7 +111,7 @@ export function Today() {
         </Card>
       )}
 
-      {!needCheckin && <ReadinessCard d={d!} r={r} baseline={profile.restingHrBaseline} trackBp={profile.trackBp} onEdit={() => setEditing(true)} />}
+      {!needCheckin && <ReadinessCard d={d!} r={r} baseline={profile.restingHrBaseline} trackBp={profile.trackBp} trackHr={profile.trackHr !== false} onEdit={() => setEditing(true)} />}
 
       <QuickTiles profile={profile} daily={daily} d={d} t={t} onSaved={refresh} />
 
@@ -228,15 +228,17 @@ function ReadinessRing({ levels, overall }: { levels: Level[]; overall: Level })
   )
 }
 
-function ReadinessCard({ d, r, baseline, trackBp, onEdit }: { d: DailyLog; r: Readiness; baseline: number; trackBp: boolean; onEdit: () => void }) {
+function ReadinessCard({ d, r, baseline, trackBp, trackHr, onEdit }: { d: DailyLog; r: Readiness; baseline: number; trackBp: boolean; trackHr: boolean; onEdit: () => void }) {
   const bpv = checkBp(d)
   const bp = bpLevel(bpv?.sys, bpv?.dia)
   const hr = restingHrVerdict(d.restingHr, baseline).level
   const sl = sleepVerdict(d.sleepHours).level
-  const metrics: { label: string; icon: 'drop' | 'heart' | 'bed'; value: string; level: Level }[] = [
+  const FEEL_LABEL: Record<string, string> = { segar: 'Segar', biasa: 'Biasa', capek: 'Capek', sakit: 'Tidak enak' }
+  const metrics: { label: string; icon: 'drop' | 'heart' | 'bed' | 'bolt'; value: string; level: Level }[] = [
     ...(trackBp ? [{ label: bpv?.evening ? 'Tensi malam' : 'Tensi', icon: 'drop' as const, value: bpv ? `${bpv.sys}/${bpv.dia}` : '–', level: bp }] : []),
-    { label: 'HR istirahat', icon: 'heart', value: d.restingHr ? String(d.restingHr) : '–', level: hr },
+    ...(trackHr ? [{ label: 'HR istirahat', icon: 'heart' as const, value: d.restingHr ? String(d.restingHr) : '–', level: hr }] : []),
     { label: 'Tidur', icon: 'bed', value: d.sleepHours != null ? `${km(d.sleepHours)} j` : '–', level: sl },
+    ...(!trackHr || d.feel ? [{ label: 'Rasa badan', icon: 'bolt' as const, value: d.feel ? FEEL_LABEL[d.feel] : '–', level: feelVerdict(d.feel).level }] : []),
   ]
   return (
     <section className={`card ready lv-${r.level}`} aria-label="Kesiapan latihan">
@@ -281,14 +283,14 @@ function TodaySession({ session, easyCap, canTrain, noStrides, stridesNote, stat
         <div className="session-targets">
           {session.minutes && <span><span className="num">{session.minutes}</span> menit</span>}
           {session.km && <span><span className="num">{km(session.km)}</span> km</span>}
-          {isRun && <span><Icon name="heart" size={14} /> ≤{easyCap}</span>}
+          {isRun && easyCap > 0 && <span><Icon name="heart" size={14} /> ≤{easyCap}</span>}
         </div>
       )}
       {session.detail && <p className="muted small">{session.detail}</p>}
       {blocked && <p className="swap">Hari ini diganti: <b>jalan santai saja</b>.</p>}
       {canTrain && noStrides && session.strides && <p className="swap">{stridesNote}</p>}
       {isRun && !status && ruleWarnings.map((w) => <p key={w} className="swap">{w}</p>)}
-      {isRun && canTrain && !status && <p className="hint">Easy = masih bisa ngobrol kalimat penuh. Kalau HR lewat {easyCap}, jalan sampai ~130.</p>}
+      {isRun && canTrain && !status && <p className="hint">{easyCap > 0 ? `Easy = masih bisa ngobrol kalimat penuh. Kalau HR lewat ${easyCap}, jalan sampai ~130.` : 'Easy = masih bisa ngobrol kalimat penuh. Kalau mulai ngos-ngosan, jalan dulu sampai napas tenang.'}</p>}
       {status ? (
         <button className="link small" onClick={() => onMark(null)}>Batalkan tanda</button>
       ) : (

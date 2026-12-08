@@ -5,7 +5,7 @@
 import { addDays, type ISODate } from './date'
 import { checkBp } from './bp'
 import { newMedUntil, symptomVerdict } from './meds'
-import { readiness, type Readiness, type Verdict } from './safety'
+import { feelVerdict, readiness, type Readiness, type Verdict } from './safety'
 import type { DailyLog, Profile, RunLog, Shoe } from './types'
 
 /** Kesiapan satu hari dari profil + catatan harian (tensi, HR, tidur, nyeri, keluhan obat). */
@@ -13,7 +13,8 @@ export function dayReadiness(profile: Profile, daily: DailyLog[], date: ISODate)
   const d = daily.find((x) => x.date === date)
   const bp = checkBp(d)
   return readiness({
-    sys: bp?.sys, dia: bp?.dia, restingHr: d?.restingHr, sleepHours: d?.sleepHours, baseline: profile.restingHrBaseline,
+    sys: bp?.sys, dia: bp?.dia, restingHr: profile.trackHr === false ? undefined : d?.restingHr, sleepHours: d?.sleepHours, baseline: profile.restingHrBaseline,
+    noHr: profile.trackHr === false, feel: feelVerdict(d?.feel),
     trackBp: profile.trackBp, hypertension: !!profile.medName, pain: painVerdict(daily, date),
     symptoms: profile.medName ? symptomVerdict(d) : undefined, newMedication: !!newMedUntil(profile, date),
   })

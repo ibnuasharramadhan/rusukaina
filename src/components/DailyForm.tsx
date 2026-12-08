@@ -4,7 +4,7 @@ import { averageBp, parseReading, type BpReading } from '../lib/bp'
 import { formatDate } from '../lib/date'
 import { saveDaily } from '../lib/db'
 import { useData } from '../lib/store'
-import type { DailyLog } from '../lib/types'
+import type { DailyLog, Feel } from '../lib/types'
 import { Field, num } from './ui'
 
 const s = (n?: number) => (n == null ? '' : String(n))
@@ -20,12 +20,13 @@ function readingFields(raw: BpReading[] | undefined, sys?: number, dia?: number)
 export function DailyForm({ date, compact, onSaved }: { date: string; compact?: boolean; onSaved?: () => void }) {
   const { daily, profile, refresh } = useData()
   const bp = profile.trackBp
+  const hasHr = profile.trackHr !== false
   const existing = daily.find((d) => d.date === date)
   const [am1s, am1d, am2s, am2d] = readingFields(existing?.bpAm, existing?.sys, existing?.dia)
   const [pm1s, pm1d, pm2s, pm2d] = readingFields(existing?.bpPm, existing?.sysPm, existing?.diaPm)
   const [f, setF] = useState({
     am1s, am1d, am2s, am2d, pm1s, pm1d, pm2s, pm2d, restingHr: s(existing?.restingHr),
-    sleepHours: s(existing?.sleepHours),
+    sleepHours: s(existing?.sleepHours), feel: existing?.feel as Feel | undefined,
     medTaken: existing?.medTaken ?? true, symptoms: existing?.symptoms ?? '', notes: existing?.notes ?? '',
     painAreas: existing?.painAreas ?? [], painScore: s(existing?.painScore),
     dizzy: !!existing?.dizzy, dryCough: !!existing?.dryCough,
@@ -55,7 +56,7 @@ export function DailyForm({ date, compact, onSaved }: { date: string; compact?: 
     // Tanda minum obat bisa berubah dari kartu "Obat hari ini" setelah form ini dibuka.
     const cur = daily.find((d) => d.date === date)
     const entry: DailyLog = {
-      date, sys: amAvg?.sys, dia: amAvg?.dia, restingHr: hr, sleepHours: num(f.sleepHours),
+      date, sys: amAvg?.sys, dia: amAvg?.dia, restingHr: hr, sleepHours: num(f.sleepHours), feel: f.feel,
       sysPm: pmAvg?.sys, diaPm: pmAvg?.dia,
       bpAm: am.length > 1 ? am : undefined, bpPm: pm.length > 1 ? pm : undefined,
       medTaken: !profile.medName ? undefined : scheduled ? cur?.medTaken : f.medTaken, medDoses: cur?.medDoses, weightKg: cur?.weightKg, waistCm: cur?.waistCm,
@@ -65,9 +66,9 @@ export function DailyForm({ date, compact, onSaved }: { date: string; compact?: 
     }
     if (entry.sleepHours != null && (entry.sleepHours < 0 || entry.sleepHours > 16)) return setErr('Jam tidur 0–16.')
     // Simpan kosong (cuma placeholder) jangan dihitung sudah cek pagi.
-    const filled = entry.sys != null || entry.sysPm != null || entry.restingHr != null || entry.sleepHours != null
+    const filled = entry.sys != null || entry.sysPm != null || entry.restingHr != null || entry.sleepHours != null || !!entry.feel
       || !!entry.painAreas || !!entry.dizzy || !!entry.dryCough || !!entry.symptoms || !!entry.notes
-    if (!filled) return setErr(bp ? 'Isi minimal satu: tensi, HR istirahat, atau jam tidur.' : 'Isi minimal satu: HR istirahat atau jam tidur.')
+    if (!filled) return setErr(`Isi minimal satu: ${[bp && 'tensi', hasHr && 'HR istirahat', 'jam tidur', 'rasa badan'].filter(Boolean).join(', ')}.`)
     await saveDaily(entry)
     await refresh()
     setErr('')
@@ -75,23 +76,38 @@ export function DailyForm({ date, compact, onSaved }: { date: string; compact?: 
     onSaved?.()
   }
 
+  // Dipanggil sebagai fungsi (bukan komponen) supaya input tidak kehilangan fokus saat mengetik.
+  const HrSleepEl = () => (
+    <>
+      {hasHr ? (
+        <div className="row2">
+          <Field label="HR istirahat"><input inputMode="numeric" value={f.restingHr} onChange={set('restingHr')} placeholder={String(profile.restingHrBaseline)} /></Field>
+          <Field label="Tidur (jam)"><input inputMode="decimal" value={f.sleepHours} onChange={set('sleepHours')} placeholder="7" /></Field>
+        </div>
+      ) : (
+        <Field label="Tidur semalam (jam)"><input inputMode="decimal" value={f.sleepHours} onChange={set('sleepHours')} placeholder="7" /></Field>
+      )}
+      <div className="field">
+        <span className="field-l">Rasa badan pagi ini</span>
+        <div className="chips">
+          {FEELS.map(([v, l]) => (
+            <button key={v} type="button" className={`chip-btn ${f.feel === v ? 'on' : ''}`} aria-pressed={f.feel === v}
+              onClick={() => { setSaved(false); setF({ ...f, feel: f.feel === v ? undefined : v }) }}>{l}</button>
+          ))}
+        </div>
+      </div>
+    </>
+  )
+
   return (
     <form className="form" onSubmit={submit}>
       {bp ? (
         <>
           <BpSet title="Tensi pagi" f={f} keys={['am1s', 'am1d', 'am2s', 'am2d']} set={set} placeholders={['148', '83']} />
-          <div className="row2">
-            <Field label="HR istirahat"><input inputMode="numeric" value={f.restingHr} onChange={set('restingHr')} placeholder={String(profile.restingHrBaseline)} /></Field>
-            <Field label="Tidur (jam)"><input inputMode="decimal" value={f.sleepHours} onChange={set('sleepHours')} placeholder="7" /></Field>
-          </div>
+          {HrSleepEl()}
           {!compact && <BpSet title="Tensi malam (sebelum tidur)" f={f} keys={['pm1s', 'pm1d', 'pm2s', 'pm2d']} set={set} />}
         </>
-      ) : (
-        <div className="row2">
-          <Field label="HR istirahat"><input inputMode="numeric" value={f.restingHr} onChange={set('restingHr')} placeholder={String(profile.restingHrBaseline)} /></Field>
-          <Field label="Tidur (jam)"><input inputMode="decimal" value={f.sleepHours} onChange={set('sleepHours')} placeholder="7" /></Field>
-        </div>
-      )}
+      ) : HrSleepEl()}
       {profile.medName && !scheduled && <label className="check"><input type="checkbox" checked={f.medTaken} onChange={set('medTaken')} /> {profile.medName} sudah diminum</label>}
       {profile.medName && (
         <fieldset className="symptoms">
@@ -129,13 +145,15 @@ export function DailyForm({ date, compact, onSaved }: { date: string; compact?: 
       )}
       <p className="hint">{bp
         ? 'Ukur pagi (sebelum obat & kopi) dan malam sebelum tidur: duduk tenang 5 menit, 2x dengan jeda 1 menit. Rata-ratanya dihitung otomatis. Boleh isi pagi saja atau malam saja.'
-        : 'HR istirahat: lihat di jam/band saat baru bangun.'}</p>
+        : hasHr ? 'HR istirahat: lihat di jam/band saat baru bangun.' : 'Tidak punya jam/band? Cukup isi jam tidur dan rasa badan.'}</p>
       {err && <p className="error" role="alert">{err}</p>}
       <p role="status" className="small saved-msg">{saved && !err ? `Tersimpan untuk ${formatDate(date, true)}.` : ''}</p>
       <button className="btn primary" type="submit">Simpan</button>
     </form>
   )
 }
+
+const FEELS: [Feel, string][] = [['segar', '😀 Segar'], ['biasa', '🙂 Biasa'], ['capek', '😮‍💨 Capek'], ['sakit', '🤒 Tidak enak badan']]
 
 type BpKey = 'am1s' | 'am1d' | 'am2s' | 'am2d' | 'pm1s' | 'pm1d' | 'pm2s' | 'pm2d'
 

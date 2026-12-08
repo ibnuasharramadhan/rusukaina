@@ -68,6 +68,8 @@ export interface DailyLog {
   /** Satu entri per hari; id = tanggal. */
   date: ISODate
   restingHr?: number
+  /** Rasa badan pagi ini, untuk yang tidak punya jam/band. */
+  feel?: Feel
   sys?: number
   dia?: number
   /** Pengukuran malam (opsional). */
@@ -156,10 +158,14 @@ export interface SessionMark {
   updatedAt: number
 }
 
+export type Feel = 'segar' | 'biasa' | 'capek' | 'sakit'
+
 export interface Profile {
   name: string
   birthDate: ISODate
   restingHrBaseline: number
+  /** Punya jam/band untuk HR istirahat. false = kolom HR disembunyikan, HR istirahat di profil perkiraan. Kosong = true. */
+  trackHr?: boolean
   maxHr: number
   easyCap: number
   /** Race yang dituju (lama). Layar membaca race dari rencana aktif: plan().race. */
