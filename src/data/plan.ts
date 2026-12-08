@@ -3,9 +3,9 @@
 // lewat plan(), sessionOn() dan weekOf() di sini.
 
 import { today, type ISODate } from '../lib/date'
-import type { PlannedSession, PlanWeek, Profile } from '../lib/types'
+import type { PlannedSession, PlanWeek, Profile, TrainingFocus } from '../lib/types'
 import { GYM, type Exercise } from './gym'
-import { generatePlan } from './generator'
+import { focusOfInput, generatePlan } from './generator'
 import { IBNU_PLAN, IBNU_PROFILE } from './presets/ibnu'
 import { IBNU_BASE_PLAN } from './presets/ibnuBase'
 
@@ -76,4 +76,9 @@ export const RUN_RULES =
 /** Rencana dari coach (preset Ibnu). Teman yang memakai rencana otomatis tidak punya coach. */
 export function hasCoach(profile: Pick<Profile, 'plan'>): boolean {
   return profile.plan?.kind !== 'generated'
+}
+
+/** Jenis latihan pengguna: preset coach = lari + gym; rencana otomatis sesuai pilihan onboarding. */
+export function focusOf(profile: Pick<Profile, 'plan'>): TrainingFocus {
+  return profile.plan?.kind === 'generated' ? focusOfInput(profile.plan.input) : 'both'
 }

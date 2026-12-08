@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { generatePlan, weekLayout } from '../data/generator'
+import { generatePlan, gymDays, weekLayout } from '../data/generator'
 import { addDays, fromISO } from '../lib/date'
 import type { PlanInput } from '../lib/types'
 
@@ -52,5 +52,39 @@ describe('generator rencana tanpa race (bangun stamina)', () => {
     const l = weekLayout({ runsPerWeek: 3, longDay: 6, gymPerWeek: 2, blockedDays: [2, 4] })
     expect([...l.runs, ...l.gym].some((d) => d === 2 || d === 4)).toBe(false)
     expect(l.runs[l.runs.length - 1]).toBe(6)
+  })
+})
+
+describe('generator rencana khusus gym / khusus lari', () => {
+  const gymIn: PlanInput = { ...base, focus: 'gym', gymPerWeek: 3, weeks: 8 }
+
+  it.each([2, 3, 4] as const)('gym %ix seminggu: tanpa lari, A/B bergantian, jumlah sesuai', (per) => {
+    const p = generatePlan({ ...gymIn, gymPerWeek: per })
+    expect(p.schedule.some((s) => RUN.has(s.kind))).toBe(false)
+    expect(p.weeks).toHaveLength(8)
+    const gyms = p.schedule.filter((s) => s.kind === 'gymA' || s.kind === 'gymB')
+    for (let i = 1; i < gyms.length; i++) expect(gyms[i].kind).not.toBe(gyms[i - 1].kind)
+    for (const w of p.weeks.slice(1)) expect(p.schedule.filter((s) => s.date >= w.start && s.date <= w.end && s.kind.startsWith('gym')).length).toBe(per)
+    expect(p.name).toContain('gym')
+  })
+
+  it('gym: hari sibuk dilewati, minggu ke-4 deload', () => {
+    const p = generatePlan({ ...gymIn, blockedDays: [1, 3] })
+    for (const s of p.schedule) if ([1, 3].includes(fromISO(s.date).getDay())) expect(s.kind).toBe('rest')
+    expect(p.weeks[3].deload).toBe(true)
+    expect(p.schedule.find((s) => s.date >= p.weeks[3].start && s.kind.startsWith('gym'))!.detail).toMatch(/Deload/)
+  })
+
+  it('khusus lari: tidak ada sesi gym', () => {
+    const p = generatePlan({ ...base, focus: 'run', gymPerWeek: 0 })
+    expect(p.schedule.some((s) => s.kind === 'gymA' || s.kind === 'gymB')).toBe(false)
+    expect(p.schedule.some((s) => RUN.has(s.kind))).toBe(true)
+  })
+
+  it('hari gym tidak berurutan bila memungkinkan', () => {
+    expect(gymDays(3)).toEqual([1, 3, 5])
+    expect(gymDays(3, [3])).toEqual([1, 4, 6])
+    expect(gymDays(2, [1, 4])).toEqual([2, 5])
+    expect(gymDays(4)).toHaveLength(4)
   })
 })

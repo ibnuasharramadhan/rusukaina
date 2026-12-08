@@ -61,7 +61,7 @@ export function Schedule() {
               {w.deload && <span className="tag">Deload</span>}
               {w.no === current && <span className="tag accent">Sekarang</span>}
             </div>
-            <div className="muted small">Long run: {w.longRun}</div>
+            <div className="muted small">{w.longRun.startsWith('Gym ') ? w.longRun : `Long run: ${w.longRun}`}</div>
             <div className="week-bar" aria-hidden><span style={{ width: `${st.planned ? (st.done / st.planned) * 100 : 0}%` }} /></div>
           </div>
           <span className="week-prog" aria-label={`${st.done} dari ${st.planned} sesi`}><span className="num">{st.done}</span>/{st.planned}</span>

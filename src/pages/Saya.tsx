@@ -7,7 +7,7 @@ import { Card, Field, num, PageHeader } from '../components/ui'
 import { MoveToggle } from '../components/MoveDemo'
 import { COOLDOWN, GYM_RULES, moveFor, WARMUP } from '../data/gym'
 import { downloadBackup } from '../lib/backup'
-import { gymProgram, hasCoach, plan, sessionOn } from '../data/plan'
+import { focusOf, gymProgram, hasCoach, plan, sessionOn } from '../data/plan'
 import { disableNotif, enableNotif, notifEnabled, notifSupport, showTestNotif, type NotifSupport } from '../lib/notify'
 import { formatDate, today } from '../lib/date'
 import { href } from '../lib/router'
@@ -21,13 +21,14 @@ import { ageOn, easyCapFor, karvonenZones, mafHr, observedMaxHr, recentRestingHr
 
 export function Saya() {
   const { profile } = useData()
+  const focus = focusOf(profile)
   return (
     <div className="page">
       <PageHeader eyebrow="Profil, pengaturan, panduan" title="Saya" />
       <PlanCard />
       {hasCoach(profile) && <CoachCard />}
       <ProfileForm key={`${profile.restingHrBaseline}-${profile.maxHr}-${profile.easyCap}`} />
-      <ShoesCard />
+      {focus !== 'gym' && <ShoesCard />}
       <h2 className="section-h">Pengaturan & data</h2>
       <NotifCard />
       <StravaCard />
@@ -35,9 +36,9 @@ export function Saya() {
       <DataTools />
       <ShareAppCard />
       <h2 className="section-h">Panduan</h2>
-      <Zones />
+      {focus !== 'gym' && <Zones />}
       <Safety />
-      <GymGuide />
+      {focus !== 'run' && <GymGuide />}
       <RaceDay />
       <About />
     </div>

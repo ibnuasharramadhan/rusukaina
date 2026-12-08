@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { hasCoach, sessionOn } from '../data/plan'
+import { focusOf, hasCoach, sessionOn } from '../data/plan'
 import { today } from '../lib/date'
 import { href } from '../lib/router'
 import { useData } from '../lib/store'
@@ -18,11 +18,13 @@ export function CatatSheet({ onClose }: { onClose: () => void }) {
     return () => removeEventListener('keydown', esc)
   }, [onClose])
 
+  const focus = focusOf(profile)
   const planned = sessionOn(today())
   const gymW = planned?.kind === 'gymB' ? 'B' : 'A'
   const items: Item[] = [
-    { label: 'Lari / jalan', sub: 'Ketik, atau impor file jam', icon: 'route', tone: 'run', to: href('catat', { tab: 'lari' }) },
-    { label: 'Gym', sub: `Gym ${gymW}, beban dari sesi lalu`, icon: 'dumbbell', tone: 'gym', to: href('catat', { tab: 'gym', w: gymW }) },
+    ...(focus === 'gym' ? [] : [{ label: 'Lari / jalan', sub: 'Ketik, atau impor file jam', icon: 'route' as const, tone: 'run', to: href('catat', { tab: 'lari' }) }]),
+    ...(focus === 'run' ? [] : [{ label: 'Gym', sub: `Gym ${gymW}, beban dari sesi lalu`, icon: 'dumbbell' as const, tone: 'gym', to: href('catat', { tab: 'gym', w: gymW }) }]),
+    ...(focus === 'gym' ? [{ label: 'Jalan / kardio', sub: 'Jalan kaki, treadmill, sepeda', icon: 'route' as const, tone: 'walk', to: href('catat', { tab: 'lari', type: 'walk' }) }] : []),
     { label: profile.trackBp ? 'Tensi & HR' : 'HR & tidur', sub: profile.trackBp ? 'Pagi / malam' : 'HR istirahat, tidur', icon: 'heart', tone: 'bp', to: href('kesehatan', { tab: 'tensi' }) },
     { label: 'Makan', sub: 'Pilih menu atau foto (AI)', icon: 'food', tone: 'food', to: href('kesehatan', { tab: 'makan' }) },
     ...(profile.medName ? [{ label: 'Obat', sub: 'Centang dosis hari ini', icon: 'pill' as const, tone: 'med', to: href('kesehatan', { tab: 'tensi' }) }] : []),
