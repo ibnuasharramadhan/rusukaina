@@ -7,7 +7,7 @@ import { Card, Field, num, PageHeader } from '../components/ui'
 import { MoveToggle } from '../components/MoveDemo'
 import { COOLDOWN, GYM_RULES, moveFor, WARMUP } from '../data/gym'
 import { downloadBackup } from '../lib/backup'
-import { gymProgram, plan, sessionOn } from '../data/plan'
+import { gymProgram, hasCoach, plan, sessionOn } from '../data/plan'
 import { disableNotif, enableNotif, notifEnabled, notifSupport, showTestNotif, type NotifSupport } from '../lib/notify'
 import { formatDate, today } from '../lib/date'
 import { href } from '../lib/router'
@@ -23,15 +23,17 @@ export function Saya() {
   const { profile } = useData()
   return (
     <div className="page">
-      <PageHeader eyebrow="Data, pengaturan, panduan" title="Saya" />
-      <DataTools />
+      <PageHeader eyebrow="Profil, pengaturan, panduan" title="Saya" />
       <PlanCard />
-      <ShareAppCard />
+      {hasCoach(profile) && <CoachCard />}
       <ProfileForm key={`${profile.restingHrBaseline}-${profile.maxHr}-${profile.easyCap}`} />
       <ShoesCard />
+      <h2 className="section-h">Pengaturan & data</h2>
       <NotifCard />
       <StravaCard />
       <FoodAiCard />
+      <DataTools />
+      <ShareAppCard />
       <h2 className="section-h">Panduan</h2>
       <Zones />
       <Safety />
@@ -239,30 +241,11 @@ function ShareAppCard() {
   )
 }
 
-function DataTools() {
-  const { runs, walks, daily, gym, foods, profile, refresh } = useData()
+/** Kirim laporan ke coach dan terima data dari coach. Hanya untuk profil dengan rencana dari coach. */
+function CoachCard() {
+  const { runs, walks, daily, gym, foods, profile } = useData()
   const [msg, setMsg] = useState('')
-  const [confirmWipe, setConfirmWipe] = useState(false)
-  const fileRef = useRef<HTMLInputElement>(null)
   const summary = coachSummary({ runs, walks, daily, gym, foods, until: today(), days: 7, medTimes: profile.medSchedule?.map((x) => x.time) })
-
-  async function doExport() {
-    await downloadBackup()
-    await refresh()
-    setMsg('File ekspor diunduh.')
-  }
-
-  async function doImport(text: string) {
-    try {
-      const res = await importAll(JSON.parse(text))
-      await refresh()
-      setMsg(`Impor selesai: ${res.runs} lari, ${res.daily} catatan harian, ${res.gym} gym, ${res.marks} tanda jadwal${res.foods ? `, ${res.foods} makanan` : ''}.`)
-      return true
-    } catch (e) {
-      setMsg(`Gagal impor: ${e instanceof SyntaxError ? "teks bukan JSON yang utuh, pastikan tersalin semua" : (e as Error).message}`)
-      return false
-    }
-  }
 
   async function copySummary() {
     try {
@@ -280,29 +263,61 @@ function DataTools() {
   }
 
   return (
-    <Card title="Data & sinkron dengan coach">
-      <p className="small">Semua data tersimpan di perangkat ini (IndexedDB), tetap jalan tanpa internet. Untuk dikirim ke coach: salin ringkasan 7 hari, atau ekspor file JSON lalu lampirkan di chat.</p>
+    <Card title="Coach">
+      <p className="small">Kirim ringkasan 7 hari ke chat coach. Data latihan dari coach (teks JSON) cukup ditempel di bawah, atau lewat tombol + › Tempel dari coach.</p>
       <div className="row wrap">
         <button className="btn primary" onClick={copySummary}>Salin ringkasan 7 hari</button>
         {'share' in navigator && <button className="btn" onClick={share}>Bagikan…</button>}
-        <button className="btn" onClick={doExport}>Ekspor JSON</button>
-        <button className="btn" onClick={() => fileRef.current?.click()}>Impor JSON</button>
-        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) await doImport(await f.text()) }} />
       </div>
       {msg && <p role="status" className="small">{msg}</p>}
       <details>
-        <summary className="small">Tempel teks JSON</summary>
-        <p className="hint">Kalau file tidak bisa diunduh, salin isi JSON dari chat lalu tempel di sini. Bisa juga lewat tombol + › Tempel dari coach.</p>
+        <summary className="small">Tempel teks JSON dari coach</summary>
         <PasteImport />
       </details>
       <details>
         <summary className="small">Pratinjau ringkasan</summary>
         <pre className="summary">{summary}</pre>
       </details>
+    </Card>
+  )
+}
+
+/** Cadangan & pindah HP: berlaku untuk semua pengguna. */
+function DataTools() {
+  const { refresh } = useData()
+  const [msg, setMsg] = useState('')
+  const [confirmWipe, setConfirmWipe] = useState(false)
+  const fileRef = useRef<HTMLInputElement>(null)
+
+  async function doExport() {
+    await downloadBackup()
+    await refresh()
+    setMsg('File cadangan diunduh.')
+  }
+
+  async function doImport(text: string) {
+    try {
+      const res = await importAll(JSON.parse(text))
+      await refresh()
+      setMsg(`Impor selesai: ${res.runs} lari, ${res.daily} catatan harian, ${res.gym} gym, ${res.marks} tanda jadwal${res.foods ? `, ${res.foods} makanan` : ''}.`)
+    } catch (e) {
+      setMsg(`Gagal impor: ${e instanceof SyntaxError ? 'file bukan JSON yang utuh' : (e as Error).message}`)
+    }
+  }
+
+  return (
+    <Card title="Cadangan & pindah HP">
+      <p className="small">Semua data tersimpan di HP ini saja, tanpa akun, dan tetap jalan tanpa internet. Simpan file cadangan sesekali; pakai file itu untuk memulihkan data di HP baru.</p>
+      <div className="row wrap">
+        <button className="btn" onClick={doExport}>Simpan cadangan (JSON)</button>
+        <button className="btn" onClick={() => fileRef.current?.click()}>Pulihkan dari file</button>
+        <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={async (e) => { const f = e.target.files?.[0]; if (f) await doImport(await f.text()) }} />
+      </div>
+      {msg && <p role="status" className="small">{msg}</p>}
       <div className="danger-zone">
         {confirmWipe ? (
           <>
-            <span className="small">Hapus semua data di perangkat ini? Ekspor dulu kalau perlu.</span>
+            <span className="small">Hapus semua data di perangkat ini? Simpan cadangan dulu kalau perlu.</span>
             <button className="btn danger" onClick={async () => { await wipeAll(); await refresh(); setConfirmWipe(false); setMsg('Semua data dihapus.') }}>Ya, hapus</button>
             <button className="btn ghost" onClick={() => setConfirmWipe(false)}>Batal</button>
           </>
@@ -352,7 +367,7 @@ function ProfileForm() {
           <Field label="HR maks"><input inputMode="numeric" value={f.max} onChange={set('max')} /></Field>
           <Field label="Batas HR easy"><input inputMode="numeric" value={f.cap} onChange={set('cap')} /></Field>
         </div>
-        <p className="hint">Ubah angka ini hanya setelah diskusi dengan coach/dokter. Zona HR dihitung ulang otomatis.</p>
+        <p className="hint">Ubah angka ini hanya setelah diskusi dengan {hasCoach(profile) ? 'coach atau dokter' : 'dokter'}. Zona HR dihitung ulang otomatis.</p>
         <label className="check"><input type="checkbox" checked={f.trackBp} onChange={set('trackBp')} /> Saya punya tensimeter (tampilkan input & grafik tensi)</label>
         <Field label="Obat tensi rutin (kosongkan kalau tidak ada)"><input value={f.medName} onChange={set('medName')} placeholder="mis. Amlodipin 5 mg" /></Field>
         {f.medName.trim() && (
@@ -374,7 +389,7 @@ function About() {
   const { canInstall, install, installed } = useInstallPrompt()
   return (
     <Card title="Tentang aplikasi">
-      <p className="small">PWA offline-first: bisa dipasang di layar utama tanpa Play Store / App Store. Rencana disusun dari jawaban onboarding, atau dari coach.</p>
+      <p className="small">PWA offline-first: bisa dipasang di layar utama tanpa Play Store / App Store. Rencana latihan disusun dari jawaban saat pertama dibuka, dan bisa disusun ulang kapan saja.</p>
       {installed ? <p className="small">✓ Sudah terpasang.</p> : canInstall ? (
         <button className="btn primary" onClick={install}>Pasang aplikasi</button>
       ) : (

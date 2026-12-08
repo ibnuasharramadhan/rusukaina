@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { sessionOn } from '../data/plan'
+import { hasCoach, sessionOn } from '../data/plan'
 import { today } from '../lib/date'
 import { href } from '../lib/router'
 import { useData } from '../lib/store'
@@ -45,7 +45,7 @@ export function CatatSheet({ onClose }: { onClose: () => void }) {
             </a>
           ))}
         </div>
-        {paste ? (
+        {!hasCoach(profile) ? null : paste ? (
           <div className="catat-paste">
             <b>Tempel dari coach</b>
             <PasteImport autoFocus />
