@@ -24,10 +24,20 @@ describe('rencana pasca UI Ultra (7 Des 2026 – 7 Mar 2027)', () => {
     }
     schedule.forEach((s, i) => { if (i && isRun(s.kind)) expect(isRun(schedule[i - 1].kind)).toBe(false) })
   })
-  it('minggu 1 hanya 2 lari; tes aerobik Rabu 6 Jan dan 3 Feb', () => {
+  it('minggu 1 hanya 2 lari; tes aerobik Senin 4 Jan dan 1 Feb', () => {
     expect(schedule.filter((s) => s.date <= '2026-12-13' && isRun(s.kind))).toHaveLength(2)
-    expect(schedule.find((s) => s.date === '2027-01-06')?.title).toMatch(/Tes aerobik/)
-    expect(schedule.find((s) => s.date === '2027-02-03')?.title).toMatch(/Tes aerobik/)
+    expect(schedule.find((s) => s.date === '2027-01-04')?.title).toMatch(/Tes aerobik/)
+    expect(schedule.find((s) => s.date === '2027-02-01')?.title).toMatch(/Tes aerobik/)
+  })
+  it('lari utama hanya Sabtu atau hari libur; Rabu ringan di luar freeze; Jumat tidak lari kecuali libur', () => {
+    const holidays = ['2026-12-25', '2027-01-01']
+    for (const s of schedule.filter((x) => x.kind === 'long')) {
+      expect(fromISO(s.date).getDay() === 6 || holidays.includes(s.date), s.date).toBe(true)
+    }
+    for (const s of schedule.filter((x) => fromISO(x.date).getDay() === 5 && !holidays.includes(x.date))) expect(isRun(s.kind), s.date).toBe(false)
+    const wedJan = schedule.find((x) => x.date === '2027-01-06')!
+    expect(wedJan.title).toMatch(/ringan/)
+    expect(schedule.find((x) => x.date === '2026-12-23')!.km).toBe(5)
   })
   it('preset Ibnu pindah fase otomatis setelah race', () => {
     expect(ibnuPlanOn('2026-12-05')).toBe(IBNU_PLAN)
