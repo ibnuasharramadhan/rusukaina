@@ -3,7 +3,7 @@
 [![CI](https://github.com/ibnuasharramadhan/rusukaina/actions/workflows/ci.yml/badge.svg)](https://github.com/ibnuasharramadhan/rusukaina/actions/workflows/ci.yml)
 
 **Pelatih lari & gym di saku, yang tahu kapan harus bilang "hari ini jalan santai saja".**
-PWA offline-first untuk menjalankan program latihan menuju race: jadwal harian, cek kesiapan pagi,
+PWA offline-first untuk menjalankan program latihan lari & gym, untuk bangun stamina atau menuju race: jadwal harian, cek kesiapan pagi,
 log lari/gym, impor file jam, grafik progres, dan kartu share. Tanpa server, tanpa akun.
 
 **[Coba langsung →](https://ibnuasharramadhan.github.io/rusukaina/)** · bisa dipasang ke layar utama HP dan jalan tanpa internet.
@@ -24,7 +24,7 @@ log lari/gym, impor file jam, grafik progres, dan kartu share. Tanpa server, tan
 ## Latar belakang
 
 Rusukaina lahir dari kebutuhan nyata: seorang pelari pemula dengan hipertensi terkontrol obat
-berlatih menuju race 7K, dengan rencana dari coach dan aturan keamanan yang ketat (batas tensi,
+berlatih menuju race pertamanya, dengan rencana dari coach dan aturan keamanan yang ketat (batas tensi,
 batas HR easy, tidak boleh lari dua hari berturut-turut). Aplikasi lari yang ada mencatat
 *apa yang sudah terjadi*; yang dibutuhkan adalah sesuatu yang membaca kondisi pagi ini dan
 menyesuaikan *apa yang boleh dilakukan hari ini*.
@@ -37,11 +37,11 @@ singkat dan mendapat rencana yang disusun otomatis dengan aturan yang sama.
 | | |
 |---|---|
 | **Cek kesiapan pagi** | HR istirahat, tidur, tensi (opsional), nyeri, dan keluhan obat (pusing, batuk kering) → hijau / kuning / merah. Sesi hari ini ikut menyesuaikan, misalnya strides dicoret atau lari diganti jalan santai. |
-| **Rencana otomatis** | Onboarding 3 langkah → rencana sampai hari race: long run naik ±10% per minggu, deload tiap minggu ke-4, taper, maks 3 lari per minggu, tidak pernah 2 hari berturut-turut. |
+| **Rencana otomatis** | Onboarding 3 langkah: pilih *bangun stamina* (5K/10K, 8–16 minggu, diakhiri tes tanpa henti) atau *persiapan race* (dengan taper), kemampuan sekarang (mulai dari lari-jalan), dan hari yang tidak bisa latihan. Long run naik ±10% per minggu, deload tiap minggu ke-4, maks 3 lari per minggu, tidak pernah 2 hari berturut-turut. |
 | **Catat** | Lari dan jalan kaki (pace live, zona HR, split, sepatu), Gym A/B dengan saran naik beban, HR istirahat, tidur, dan nyeri. |
 | **Impor dari jam** | File **GPX, TCX, FIT** (Garmin, Coros, Huawei, dll.), beberapa sekaligus, atau sinkron otomatis lewat Strava. |
 | **Progres** | Konsistensi, HR istirahat, pace, HR saat lari vs batas easy, efisiensi aerobik (meter per detak), km per minggu. Setiap grafik punya tooltip dan tampilan tabel. |
-| **Kartu share** | Gambar 4:5 siap IG/WA: jarak, pace, HR, split per km, dan progres menuju race. |
+| **Kartu share** | Gambar 4:5 siap IG/WA: jarak, pace, HR, split per km, dan progres rencana. |
 | **Obat** | Pengingat jadwal minum saat aplikasi dibuka, aturan dari dokter, dan minggu pertama obat baru yang otomatis dibuat easy. |
 | **Notifikasi jadwal** | Sekali sehari HP menampilkan sesi latihan hari itu walau aplikasi tertutup (Periodic Background Sync, tanpa server; Chrome Android, aplikasi terpasang). |
 | **Sepatu** | Km per sepatu dan pengingat ganti di 90% batas. |

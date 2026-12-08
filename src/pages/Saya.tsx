@@ -26,6 +26,7 @@ export function Saya() {
       <PageHeader eyebrow="Data, pengaturan, panduan" title="Saya" />
       <DataTools />
       <PlanCard />
+      <ShareAppCard />
       <ProfileForm key={`${profile.restingHrBaseline}-${profile.maxHr}-${profile.easyCap}`} />
       <ShoesCard />
       <NotifCard />
@@ -142,10 +143,10 @@ function GymGuide() {
 }
 
 function RaceDay() {
-  const { profile } = useData()
-  if (!plan().raceTips.length) return null
+  const { race, raceTips } = plan()
+  if (!race || !raceTips.length || race.date < today()) return null
   return (
-    <Card title={`Strategi race ${formatDate(profile.raceDate)}`}>
+    <Card title={`Strategi race ${formatDate(race.date)}`}>
       <ul className="small">{plan().raceTips.map((tip) => <li key={tip}>{tip}</li>)}</ul>
     </Card>
   )
@@ -199,11 +200,41 @@ function PlanCard() {
   return (
     <Card title="Rencana latihan">
       <p className="small">
-        {p.name ? <b>{p.name}</b> : <><b>{profile.raceName}</b> · {formatDate(profile.raceDate)}</>}. {p.weeks.length} minggu, {formatDate(p.start)} – {formatDate(p.end)}.{' '}
+        <b>{p.name ?? p.race?.name ?? 'Rencana latihan'}</b>{p.race ? ` · race ${formatDate(p.race.date)}` : ''}. {p.weeks.length} minggu, {formatDate(p.start)} – {formatDate(p.end)}.{' '}
         {generated ? 'Disusun otomatis dari jawabanmu.' : 'Rencana dari coach.'}
       </p>
       <a className="btn small" href={href('mulai')}>Susun ulang rencana</a>
       <p className="hint">Catatan lari, gym, dan harian tetap aman; hanya jadwal yang berubah.{generated ? '' : ' Rencana dari coach akan diganti rencana otomatis.'}</p>
+    </Card>
+  )
+}
+
+/** Bagikan aplikasi ke teman: tiap HP punya data dan rencana sendiri dari onboarding. */
+function ShareAppCard() {
+  const [msg, setMsg] = useState('')
+  const url = `${location.origin}${location.pathname}`
+  const text = 'Coba Rusukaina, aplikasi latihan lari & gym. Buka linknya, jawab 3 pertanyaan, rencanamu langsung jadi. Data tersimpan di HP-mu sendiri.'
+  async function share() {
+    if (navigator.share) {
+      try { await navigator.share({ title: 'Rusukaina', text, url }); return } catch { return /* dibatalkan */ }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`)
+      setMsg('Link disalin. Tempel ke chat temanmu.')
+    } catch {
+      setMsg(`Salin manual: ${url}`)
+    }
+  }
+  return (
+    <Card title="Bagikan ke teman">
+      <p className="small">Temanmu cukup buka link ini. Saat pertama dibuka, aplikasi menanyakan tujuan, kemampuan lari sekarang, dan hari yang tidak bisa latihan, lalu menyusun rencana sesuai kondisinya.</p>
+      <ul className="small tight">
+        <li>Datanya tersimpan di HP masing-masing, tidak ada akun dan kamu tidak bisa melihat datanya (begitu juga sebaliknya).</li>
+        <li>Batas HR easy dihitung dari HR istirahat dan umurnya sendiri.</li>
+        <li>Fitur tensi & obat hanya muncul kalau dia mengisinya.</li>
+      </ul>
+      <button className="btn primary" type="button" onClick={share}>Bagikan link</button>
+      <p role="status" className="small saved-msg">{msg}</p>
     </Card>
   )
 }

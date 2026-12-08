@@ -63,6 +63,11 @@ export function DailyForm({ date, compact, onSaved }: { date: string; compact?: 
       symptoms: f.symptoms.trim() || undefined, notes: f.notes.trim() || undefined,
       painAreas: f.painAreas.length ? f.painAreas : undefined, painScore: f.painAreas.length ? pain : undefined, updatedAt: Date.now(),
     }
+    if (entry.sleepHours != null && (entry.sleepHours < 0 || entry.sleepHours > 16)) return setErr('Jam tidur 0–16.')
+    // Simpan kosong (cuma placeholder) jangan dihitung sudah cek pagi.
+    const filled = entry.sys != null || entry.sysPm != null || entry.restingHr != null || entry.sleepHours != null
+      || !!entry.painAreas || !!entry.dizzy || !!entry.dryCough || !!entry.symptoms || !!entry.notes
+    if (!filled) return setErr(bp ? 'Isi minimal satu: tensi, HR istirahat, atau jam tidur.' : 'Isi minimal satu: HR istirahat atau jam tidur.')
     await saveDaily(entry)
     await refresh()
     setErr('')

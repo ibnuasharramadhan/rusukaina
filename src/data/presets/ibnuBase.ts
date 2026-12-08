@@ -154,7 +154,7 @@ export const IBNU_BASE_GYM: Record<'A' | 'B', Exercise[]> = {
 
 export const IBNU_BASE_PLAN: Plan = {
   id: 'ibnu-base5k',
-  name: 'Pasca UI Ultra → base 5K',
+  name: 'Base 5K: stamina & HR stabil',
   start: '2026-12-07',
   end: '2027-03-07',
   weeks: WEEKS.map(({ mon: _m, wed: _w, fri: _f, sat: _s, gymNote: _g, light: _l, freeze: _z, ...w }) => w),

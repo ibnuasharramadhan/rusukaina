@@ -162,8 +162,9 @@ export interface Profile {
   restingHrBaseline: number
   maxHr: number
   easyCap: number
-  raceDate: ISODate
-  raceName: string
+  /** Race yang dituju (lama). Layar membaca race dari rencana aktif: plan().race. */
+  raceDate?: ISODate
+  raceName?: string
   /** Punya tensimeter: tampilkan input & grafik tensi. Default mati. */
   trackBp: boolean
   /** Nama obat tensi yang diminum rutin (mis. "Amlodipin"); kosong = tidak ada. */
@@ -193,9 +194,16 @@ export type PlanSource = { kind: 'preset'; id: 'ibnu-ui7k' } | { kind: 'generate
 export interface PlanInput {
   /** Hari pertama rencana. */
   start: ISODate
-  raceDate: ISODate
-  raceName: string
+  /** 'race' = persiapan race di tanggal tertentu; 'base' = bangun stamina tanpa race. Kosong = race (data lama). */
+  goal?: 'race' | 'base'
+  raceDate?: ISODate
+  raceName?: string
+  /** Jarak race, atau jarak tanpa henti yang dituju untuk goal 'base'. */
   raceKm: number
+  /** Lama program untuk goal 'base' (minggu). */
+  weeks?: number
+  /** Hari yang tidak bisa latihan (0 = Minggu ... 6 = Sabtu), mis. hari lembur. */
+  blockedDays?: number[]
   /** Lari nonstop terlama saat ini, dalam menit. */
   currentMin: number
   runsPerWeek: 2 | 3

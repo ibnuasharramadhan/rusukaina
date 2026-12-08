@@ -30,14 +30,17 @@ export function Today() {
   const medWeekUntil = newMedUntil(profile, t)
   const session = sessionOn(t)
   const week = weekOf(t)
-  const daysToRace = diffDays(t, profile.raceDate)
+  const p = plan()
+  const race = p.race
+  const daysToRace = race ? diffDays(t, race.date) : -1
   const markMap = new Map(marks.map((m) => [m.date, m]))
   const status = session ? statusOf(session, markMap, runs, gym, walks) : null
-  const { start: planStart, end: planEnd, weeks } = plan()
-  const daysAfterRace = diffDays(profile.raceDate, t)
-  const result = raceResult(runs, profile.raceDate)
-  // Hasil race tampil sampai 2 minggu setelahnya; di hari H, kartu sesi sudah punya tombol "Catat lari".
-  const showRace = daysAfterRace >= 0 && daysAfterRace <= 14 && (!!result || daysAfterRace > 0)
+  const { start: planStart, end: planEnd, weeks } = p
+  const daysAfterRace = race ? diffDays(race.date, t) : -1
+  const result = race ? raceResult(runs, race.date) : undefined
+  // Hasil race tampil sampai 2 minggu setelahnya, hanya selama rencana race itu yang aktif.
+  const showRace = !!race && daysAfterRace >= 0 && daysAfterRace <= 14 && (!!result || daysAfterRace > 0)
+  const inPlan = t >= planStart && t <= planEnd
   const hasData = runs.length + daily.length + gym.length > 0
   const planDays = diffDays(planStart, planEnd)
   const planPct = Math.min(1, Math.max(0, diffDays(planStart, t) / planDays))
@@ -66,16 +69,16 @@ export function Today() {
             <h1>Halo, {profile.name}</h1>
           </div>
           {daysToRace >= 0 && (
-            <div className="countdown" aria-label={`${daysToRace} hari menuju ${profile.raceName}`}>
+            <div className="countdown" aria-label={`${daysToRace} hari menuju ${race!.name}`}>
               <span className="num"><CountUp value={daysToRace} /></span>
               <span className="countdown-l">hari lagi</span>
             </div>
           )}
         </div>
-        {daysToRace >= 0 && (
+        {inPlan && (
           <div className="plan-bar" aria-hidden>
             <div className="plan-track"><div className="plan-fill" style={{ width: `${planPct * 100}%` }} /></div>
-            <div className="plan-ends"><span>{formatDate(planStart)}</span><span><Icon name="flag" size={12} /> {profile.raceName} · {formatDate(profile.raceDate)}</span></div>
+            <div className="plan-ends"><span>{formatDate(planStart)}</span><span><Icon name="flag" size={12} /> {race ? `${race.name} · ${formatDate(race.date)}` : `${p.name ?? 'Rencana'} · ${formatDate(planEnd)}`}</span></div>
           </div>
         )}
       </header>
@@ -103,7 +106,7 @@ export function Today() {
         <TodaySession session={session} easyCap={profile.easyCap} canTrain={r.level === 'unknown' || r.canTrain} noStrides={r.noStrides} stridesNote={medWeekUntil ? 'Minggu pertama obat baru: lewati strides, lari easy saja.' : 'Tensi belum terpantau di bawah 140/90: lewati strides, lari easy saja.'} status={status} onMark={mark} ruleWarnings={runRuleWarnings(t, runs)} />
       ) : (
         <Card title="Hari ini">
-          <p>{t < planStart ? `Program mulai ${formatDate(planStart)}.` : t > planEnd ? `Program menuju ${profile.raceName} sudah selesai. Saatnya menyusun rencana berikutnya.` : 'Tidak ada sesi.'}</p>
+          <p>{t < planStart ? `Program mulai ${formatDate(planStart)}.` : t > planEnd ? `${p.name ? `Program "${p.name}"` : 'Program'} sudah selesai. Saatnya menyusun rencana berikutnya.` : 'Tidak ada sesi.'}</p>
           {t > planEnd && <a className="btn small" href={href('mulai')}>Susun rencana baru</a>}
         </Card>
       )}
@@ -112,7 +115,7 @@ export function Today() {
 
       <QuickTiles profile={profile} daily={daily} d={d} t={t} onSaved={refresh} />
 
-      {showRace && <RaceResultCard name={profile.raceName} date={profile.raceDate} result={result} />}
+      {showRace && <RaceResultCard name={race!.name} date={race!.date} result={result} />}
 
       <WeekRings t={t} runs={runs} walks={walks} gym={gym} marks={marks} />
 
