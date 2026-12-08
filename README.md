@@ -37,7 +37,7 @@ singkat dan mendapat rencana yang disusun otomatis dengan aturan yang sama.
 | | |
 |---|---|
 | **Cek kesiapan pagi** | HR istirahat, tidur, tensi (opsional), nyeri, dan keluhan obat (pusing, batuk kering) → hijau / kuning / merah. Sesi hari ini ikut menyesuaikan, misalnya strides dicoret atau lari diganti jalan santai. |
-| **Rencana otomatis** | Onboarding 3 langkah: pilih *bangun stamina* (5K/10K, 8–16 minggu, diakhiri tes tanpa henti) atau *persiapan race* (dengan taper), kemampuan sekarang (mulai dari lari-jalan), dan hari yang tidak bisa latihan. Long run naik ±10% per minggu, deload tiap minggu ke-4, maks 3 lari per minggu, tidak pernah 2 hari berturut-turut. |
+| **Rencana otomatis** | Onboarding 3 langkah: pilih jenis latihan (*lari*, *gym*, atau *keduanya*; program gym full body A/B 2–4x seminggu), lalu *bangun stamina* (5K/10K, 8–16 minggu, diakhiri tes tanpa henti) atau *persiapan race* (dengan taper), kemampuan sekarang (mulai dari lari-jalan), dan hari yang tidak bisa latihan. Long run naik ±10% per minggu, deload tiap minggu ke-4, maks 3 lari per minggu, tidak pernah 2 hari berturut-turut. |
 | **Catat** | Lari dan jalan kaki (pace live, zona HR, split, sepatu), Gym A/B dengan saran naik beban, HR istirahat, tidur, dan nyeri. |
 | **Impor dari jam** | File **GPX, TCX, FIT** (Garmin, Coros, Huawei, dll.), beberapa sekaligus, atau sinkron otomatis lewat Strava. |
 | **Progres** | Konsistensi, HR istirahat, pace, HR saat lari vs batas easy, efisiensi aerobik (meter per detak), km per minggu. Setiap grafik punya tooltip dan tampilan tabel. |

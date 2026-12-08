@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { ShareSheet } from '../components/ShareSheet'
 import { Icon } from '../components/icons'
 import { Card, Field, num, PageHeader, Segmented } from '../components/ui'
-import { sessionOn } from '../data/plan'
+import { focusOf, sessionOn } from '../data/plan'
 import { importActivityFiles } from '../lib/activityFile'
 import { defaultShoeId } from '../lib/body'
 import { formatDate, today } from '../lib/date'
@@ -25,10 +25,12 @@ export const TYPE_LABEL: Record<RunType, string> = { treadmill: 'treadmill', out
 export function Log({ params }: { params: URLSearchParams }) {
   const tab: Tab = params.get('tab') === 'gym' ? 'gym' : 'lari'
   const setTab = (t: Tab) => { location.hash = href('catat', { tab: t }) }
+  const { profile } = useData()
+  const focus = focusOf(profile)
   return (
     <div className="page">
       <PageHeader eyebrow={<a className="link" href={href('latihan', { v: 'riwayat' })}>‹ Riwayat latihan</a>} title="Catat latihan" />
-      <Segmented<Tab> value={tab} onChange={setTab} options={[{ value: 'lari', label: 'Lari / jalan' }, { value: 'gym', label: 'Gym' }]} />
+      <Segmented<Tab> value={tab} onChange={setTab} options={[{ value: 'lari', label: focus === 'gym' ? 'Jalan / kardio' : 'Lari / jalan' }, { value: 'gym', label: 'Gym' }]} />
       {tab === 'gym' ? <GymForm key={params.get('id') ?? params.get('date') ?? 'baru'} params={params} /> : <RunSection key={params.toString()} params={params} />}
     </div>
   )

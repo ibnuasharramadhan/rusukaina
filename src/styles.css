@@ -658,7 +658,7 @@ details summary { cursor: pointer; font-weight: 600; }
 .t-bp .co-i { background: var(--series-1); }
 .t-food .co-i { background: #b9770e; }
 .t-med .co-i { background: var(--ink); }
-.t-body .co-i, .h-ic.walk { background: var(--walk); }
+.t-body .co-i, .t-walk .co-i, .h-ic.walk { background: var(--walk); }
 .catat-paste-btn { display: flex; gap: 10px; align-items: center; text-align: left; padding: 12px 14px; border-radius: 14px; border: 1px dashed var(--axis); background: none; color: var(--ink-2); font: inherit; font-size: 0.9rem; cursor: pointer; }
 .catat-paste { display: grid; gap: 8px; }
 .paste-import { display: grid; gap: 8px; }

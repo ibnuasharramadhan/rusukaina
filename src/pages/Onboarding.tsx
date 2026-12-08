@@ -1,13 +1,13 @@
 import { useRef, useState } from 'react'
 import { Icon } from '../components/icons'
 import { Card, Field, num, Segmented } from '../components/ui'
-import { baseLongMin, generatePlan, peakLongMin, weekLayout } from '../data/generator'
+import { baseLongMin, focusOfInput, generatePlan, gymDays, peakLongMin, weekLayout } from '../data/generator'
 import { addDays, formatDate, today } from '../lib/date'
 import { importAll, saveProfile } from '../lib/db'
 import { celebrate, originOf } from '../lib/motion'
 import { href } from '../lib/router'
 import { useData } from '../lib/store'
-import type { PlanInput, Profile } from '../lib/types'
+import type { PlanInput, Profile, TrainingFocus } from '../lib/types'
 import { ageOn, easyCapFor, tanakaMaxHr } from '../lib/zones'
 
 const DISTANCES = [5, 10, 21.1]
@@ -33,6 +33,7 @@ export function Onboarding() {
     rest: needsOnboarding ? '' : String(profile.restingHrBaseline),
     trackBp: needsOnboarding ? false : profile.trackBp,
     medName: needsOnboarding ? '' : profile.medName ?? '',
+    focus: (prev ? focusOfInput(prev) : 'both') as TrainingFocus,
     goal: (prev?.goal ?? (prev?.raceDate ? 'race' : 'base')) as 'race' | 'base',
     raceName: prev?.raceName ?? '',
     raceDate: prev?.raceDate ?? '',
@@ -42,18 +43,22 @@ export function Onboarding() {
     currentMin: prev?.currentMin ?? 20,
     runsPerWeek: prev?.runsPerWeek ?? 3,
     longDay: prev?.longDay ?? 6,
-    gymPerWeek: prev?.gymPerWeek ?? 2,
+    gymPerWeek: (prev?.gymPerWeek ?? 2) as number,
   }))
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setF({ ...f, [k]: e.target.type === 'checkbox' ? e.target.checked : e.target.value })
 
-  const common = { start: t, raceKm: f.raceKm, currentMin: f.currentMin, runsPerWeek: f.runsPerWeek as 2 | 3, longDay: f.longDay as 0 | 6, gymPerWeek: f.gymPerWeek as 0 | 1 | 2, blockedDays: f.blockedDays.filter((d) => d !== f.longDay) }
-  const input: PlanInput | null = f.goal === 'base'
+  const gymOnly = f.focus === 'gym'
+  const runs = f.focus !== 'gym'
+  const gymPerWeek = (f.focus === 'run' ? 0 : gymOnly ? Math.min(4, Math.max(2, f.gymPerWeek)) : Math.min(2, Math.max(1, f.gymPerWeek))) as PlanInput['gymPerWeek']
+  const common = { start: t, focus: f.focus, raceKm: f.raceKm, currentMin: f.currentMin, runsPerWeek: f.runsPerWeek as 2 | 3, longDay: f.longDay as 0 | 6, gymPerWeek, blockedDays: runs ? f.blockedDays.filter((d) => d !== f.longDay) : f.blockedDays }
+  const input: PlanInput | null = gymOnly ? { ...common, goal: 'base', weeks: f.weeks } : f.goal === 'base'
     ? { ...common, goal: 'base', weeks: f.weeks }
     : f.raceDate && f.raceDate >= addDays(t, 14)
       ? { ...common, goal: 'race', raceDate: f.raceDate, raceName: f.raceName.trim() || `Lari ${km(f.raceKm)}K` }
       : null
-  const layout = weekLayout(common)
+  const layout = gymOnly ? { runs: [] as number[], gym: gymDays(gymPerWeek, common.blockedDays) } : weekLayout(common)
+  const dayNames = (ds: number[]) => ds.map((d) => DAYS.find((x) => x.d === d)!.l).join(', ')
   const toggleDay = (d: number) => setF({ ...f, blockedDays: f.blockedDays.includes(d) ? f.blockedDays.filter((x) => x !== d) : [...f.blockedDays, d] })
   const preview = input ? generatePlan(input) : null
   const longs = preview?.weeks.map((w) => w.longMin ?? 0).filter(Boolean) ?? []
@@ -110,7 +115,20 @@ export function Onboarding() {
         <Card>
           <div className="form">
             <div className="field">
-              <span className="field-l">Tujuan</span>
+              <span className="field-l">Mau latihan apa?</span>
+              <Segmented value={f.focus} options={[{ value: 'run', label: 'Lari' }, { value: 'gym', label: 'Gym' }, { value: 'both', label: 'Lari + gym' }]} onChange={(v) => setF({ ...f, focus: v as TrainingFocus, gymPerWeek: v === 'gym' ? Math.max(3, f.gymPerWeek) : Math.min(2, Math.max(1, f.gymPerWeek)) })} />
+            </div>
+            {gymOnly ? (
+              <>
+                <div className="field">
+                  <span className="field-l">Lama program</span>
+                  <Segmented value={String(f.weeks)} options={[8, 12, 16].map((w) => ({ value: String(w), label: `${w} minggu` }))} onChange={(v) => setF({ ...f, weeks: Number(v) })} />
+                </div>
+                <p className="hint">Program gym full body A/B: 2 minggu belajar teknik, lalu beban naik bertahap, deload tiap minggu ke-4. Jalan santai opsional untuk jantung.</p>
+              </>
+            ) : (<>
+            <div className="field">
+              <span className="field-l">Tujuan lari</span>
               <Segmented value={f.goal} options={[{ value: 'base', label: 'Bangun stamina' }, { value: 'race', label: 'Persiapan race' }]} onChange={(v) => setF({ ...f, goal: v as 'race' | 'base' })} />
             </div>
             {f.goal === 'base' ? (
@@ -135,6 +153,7 @@ export function Onboarding() {
                 </div>
               </>
             )}
+            </>)}
           </div>
         </Card>
       )}
@@ -143,6 +162,7 @@ export function Onboarding() {
         <>
           <Card>
             <div className="form">
+              {runs && <>
               <div className="field">
                 <span className="field-l">Lari nonstop terlama saat ini</span>
                 <Segmented value={String(f.currentMin)} options={[5, 10, 20, 30, 45, 60].map((m) => ({ value: String(m), label: m === 5 ? '<10\'' : `${m}'` }))} onChange={(v) => setF({ ...f, currentMin: Number(v) })} />
@@ -155,31 +175,41 @@ export function Onboarding() {
                 <span className="field-l">Long run di hari</span>
                 <Segmented value={String(f.longDay)} options={[{ value: '6', label: 'Sabtu' }, { value: '0', label: 'Minggu' }]} onChange={(v) => setF({ ...f, longDay: Number(v) as 0 | 6, blockedDays: f.blockedDays.filter((d) => d !== Number(v)) })} />
               </div>
+              </>}
               <div className="field">
                 <span className="field-l">Hari yang <b>tidak bisa</b> latihan (lembur, dinas, dll.)</span>
                 <div className="chips">
-                  {DAYS.filter((x) => x.d !== f.longDay).map((x) => (
+                  {DAYS.filter((x) => !runs || x.d !== f.longDay).map((x) => (
                     <button key={x.d} type="button" className={`chip-btn ${f.blockedDays.includes(x.d) ? 'on' : ''}`} aria-pressed={f.blockedDays.includes(x.d)} onClick={() => toggleDay(x.d)}>{x.l}</button>
                   ))}
                 </div>
               </div>
-              <div className="field">
-                <span className="field-l">Gym per minggu</span>
-                <Segmented value={String(f.gymPerWeek)} options={[{ value: '0', label: 'Tidak' }, { value: '1', label: '1x' }, { value: '2', label: '2x' }]} onChange={(v) => setF({ ...f, gymPerWeek: Number(v) as 0 | 1 | 2 })} />
-              </div>
+              {f.focus !== 'run' && (
+                <div className="field">
+                  <span className="field-l">Gym per minggu</span>
+                  <Segmented value={String(gymPerWeek)} options={(gymOnly ? [2, 3, 4] : [1, 2]).map((n) => ({ value: String(n), label: `${n}x` }))} onChange={(v) => setF({ ...f, gymPerWeek: Number(v) })} />
+                </div>
+              )}
             </div>
           </Card>
           {preview && (
             <aside className="note">
               <Icon name="bolt" size={18} />
+              {gymOnly ? (
+                <div>
+                  <p><b>{preview.weeks.length} minggu: {preview.name}.</b> Gym A dan B bergantian, beban naik bertahap, deload tiap minggu ke-4.</p>
+                  <p className="small">Gym: {dayNames(layout.gym)}.{layout.gym.length < gymPerWeek ? ` Hari kosong hanya cukup untuk ${layout.gym.length}x gym.` : ''}</p>
+                </div>
+              ) : (
               <div>
                 <p><b>{preview.weeks.length} minggu: {preview.name}.</b> Long run naik dari {longs[0]}' ke {Math.max(...longs)}', deload tiap minggu ke-4{input!.goal === 'race' ? ', lalu taper sebelum race' : ''}.</p>
                 {input!.goal === 'race' && Math.max(...longs) < peakLongMin(f.raceKm) && <p>Waktu persiapan cukup pendek: long run belum sampai {peakLongMin(f.raceKm)}'. Race tetap bisa, dengan target finish nyaman.</p>}
                 {input!.goal === 'base' && Math.max(...longs) < baseLongMin(f.raceKm) && <p>Programnya cukup pendek untuk target ini; long run belum sampai {baseLongMin(f.raceKm)}'. Pilih program lebih lama kalau ingin lebih santai.</p>}
-                <p className="small">Lari: {layout.runs.map((d) => DAYS.find((x) => x.d === d)!.l).join(', ')}{layout.gym.length ? ` · Gym: ${layout.gym.map((d) => DAYS.find((x) => x.d === d)!.l).join(', ')}` : ''}. Semua lari easy, tidak pernah 2 hari berturut-turut.</p>
+                <p className="small">Lari: {dayNames(layout.runs)}{layout.gym.length ? ` · Gym: ${dayNames(layout.gym)}` : ''}. Semua lari easy, tidak pernah 2 hari berturut-turut.</p>
                 {layout.runs.length < f.runsPerWeek && <p className="small">Hari kosong tidak cukup untuk {f.runsPerWeek}x lari tanpa berurutan, jadi lari {layout.runs.length}x seminggu.</p>}
                 {f.currentMin < 15 && <p className="small">Minggu-minggu awal pakai lari-jalan (lari 2' / jalan 1').</p>}
               </div>
+              )}
             </aside>
           )}
         </>

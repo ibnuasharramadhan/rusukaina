@@ -50,3 +50,8 @@ export function startingSets(prev: SetEntry[] | undefined, count: number, timed:
   if (prev?.length) return prev.map((s) => (timed ? { kg: s.kg, sec: s.sec ?? 30, done: false } : { kg: s.kg, reps: s.reps ?? 10, done: false }))
   return Array.from({ length: count }, () => (timed ? { sec: 30, done: false } : { reps: 10, done: false }))
 }
+
+/** Volume satu sesi gym (kg × repetisi dari set yang selesai; set lama tanpa repetisi dihitung 10). */
+export function gymVolume(g: GymLog): number {
+  return Math.round(g.exercises.reduce((a, e) => a + setsOf(e).filter((x) => x.done && x.kg != null && x.sec == null).reduce((b, x) => b + x.kg! * (x.reps ?? 10), 0), 0))
+}

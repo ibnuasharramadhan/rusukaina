@@ -194,6 +194,8 @@ export type PlanSource = { kind: 'preset'; id: 'ibnu-ui7k' } | { kind: 'generate
 export interface PlanInput {
   /** Hari pertama rencana. */
   start: ISODate
+  /** Jenis latihan: lari saja, gym saja, atau keduanya. Kosong = 'run' bila gymPerWeek 0, selain itu 'both'. */
+  focus?: TrainingFocus
   /** 'race' = persiapan race di tanggal tertentu; 'base' = bangun stamina tanpa race. Kosong = race (data lama). */
   goal?: 'race' | 'base'
   raceDate?: ISODate
@@ -209,8 +211,11 @@ export interface PlanInput {
   runsPerWeek: 2 | 3
   /** Hari long run: 6 = Sabtu, 0 = Minggu. */
   longDay: 0 | 6
-  gymPerWeek: 0 | 1 | 2
+  /** 3–4 hanya untuk focus 'gym'. */
+  gymPerWeek: 0 | 1 | 2 | 3 | 4
 }
+
+export type TrainingFocus = 'run' | 'gym' | 'both'
 
 export interface ExportFile {
   app: 'pwa-latihan'

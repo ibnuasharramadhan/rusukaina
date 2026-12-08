@@ -1,6 +1,7 @@
 import { BarChart, LineChart } from '../components/charts'
 import { Card, Stat } from '../components/ui'
-import { weekOf } from '../data/plan'
+import { focusOf, plan, weekOf } from '../data/plan'
+import { gymVolume } from '../lib/gymSets'
 import { addDays, today } from '../lib/date'
 import { formatPace, metersPerBeat, paceSecPerKm } from '../lib/pace'
 import { adherence, bpAverage, weekStats } from '../lib/stats'
@@ -19,16 +20,22 @@ export function Progress() {
   const totalKm = runs.reduce((a, r) => a + r.distanceKm, 0)
   const { planned, done } = adherence(runs, gym, marks, t, walks)
   const withHr = easy.filter((r) => r.avgHr)
+  const focus = focusOf(profile)
+  const showRun = focus !== 'gym' || runs.length > 0
+  const showGym = focus !== 'run' || gym.length > 0
+  const vol = plan().weeks.map((w) => ({ no: w.no, vol: gym.filter((g) => g.date >= w.start && g.date <= w.end).reduce((a, g) => a + gymVolume(g), 0) }))
 
   return (
     <>
       <div className="stats grid4">
-        <Stat label="Total jarak" value={`${totalKm.toFixed(1).replace('.', ',')} km`} sub={`${runs.length} lari`} />
-        <Stat label="Sesi gym" value={gym.length} />
+        {showRun && <Stat label="Total jarak" value={`${totalKm.toFixed(1).replace('.', ',')} km`} sub={`${runs.length} lari`} />}
+        {showGym && <Stat label="Sesi gym" value={gym.length} />}
+        {focus === 'gym' && <Stat label="Volume gym" value={`${(gym.reduce((a, g) => a + gymVolume(g), 0) / 1000).toFixed(1).replace('.', ',')} ton`} sub="kg × repetisi" />}
         <Stat label="Konsistensi" value={planned ? `${Math.round((done / planned) * 100)}%` : '–'} sub={`${done}/${planned} sesi`} />
         <Stat label="Jalan kaki" value={`${walks.reduce((a, r) => a + r.distanceKm, 0).toFixed(1).replace('.', ',')} km`} sub={`${walks.length} kali`} />
       </div>
 
+      {showRun && <>
       <Card title="Pace lari (/km)">
         <p className="muted small">Makin atas makin cepat. Pace easy akan turun sendiri dalam 6–10 minggu kalau HR dijaga.</p>
         <LineChart
@@ -53,14 +60,25 @@ export function Progress() {
         />
       </Card>
 
+      </>}
+
       <Card title="Sesi selesai per minggu">
         <p className="muted small">Batang = sesi selesai, garis tipis = sesi di rencana.</p>
         <BarChart unit="sesi" bars={ws.map((w) => ({ label: String(w.no), value: w.done, target: w.planned, highlight: w.no === currentNo }))} />
       </Card>
 
-      <Card title="Jarak lari per minggu (km)">
-        <BarChart unit="km" bars={ws.map((w) => ({ label: String(w.no), value: w.km, highlight: w.no === currentNo }))} />
-      </Card>
+      {showGym && (
+        <Card title="Volume gym per minggu (kg)">
+          <p className="muted small">Total beban × repetisi semua set. Naik pelan-pelan = makin kuat; turun di minggu deload itu wajar.</p>
+          <BarChart unit="kg" bars={vol.map((w) => ({ label: String(w.no), value: w.vol, highlight: w.no === currentNo }))} />
+        </Card>
+      )}
+
+      {showRun && (
+        <Card title="Jarak lari per minggu (km)">
+          <BarChart unit="km" bars={ws.map((w) => ({ label: String(w.no), value: w.km, highlight: w.no === currentNo }))} />
+        </Card>
+      )}
     </>
   )
 }

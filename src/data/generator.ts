@@ -4,7 +4,7 @@
 // deload tiap minggu ke-4, taper sebelum race.
 
 import { addDays, fromISO, mondayOf, type ISODate } from '../lib/date'
-import type { PlannedSession, PlanInput, SessionKind } from '../lib/types'
+import type { PlannedSession, PlanInput, SessionKind, TrainingFocus } from '../lib/types'
 import type { Plan, WeekSpec } from './plan'
 
 /** Long run terpanjang yang dituju per jarak race (menit, pace easy). */
@@ -46,7 +46,35 @@ export function weekLayout(input: Pick<PlanInput, 'runsPerWeek' | 'longDay' | 'g
   return { runs, gym }
 }
 
+export function focusOfInput(input: Pick<PlanInput, 'focus' | 'gymPerWeek'>): TrainingFocus {
+  return input.focus ?? (input.gymPerWeek ? 'both' : 'run')
+}
+
+/** Hari gym untuk rencana khusus gym: sebisa mungkin tidak berurutan, hari sibuk dilewati. */
+export function gymDays(perWeek: number, blockedDays: number[] = []): number[] {
+  const blocked = new Set(blockedDays)
+  const ideal: Record<number, number[]> = { 1: [3], 2: [1, 4], 3: [1, 3, 5], 4: [1, 2, 4, 5] }
+  const want = ideal[perWeek] ?? ideal[3]
+  const free = [1, 2, 3, 4, 5, 6, 0].filter((d) => !blocked.has(d))
+  const n = Math.min(perWeek, free.length)
+  let best: number[] = []
+  let bestScore = Infinity
+  const pick = (from: number, cur: number[]) => {
+    if (cur.length === n) {
+      const adj = cur.filter((x) => cur.some((y) => adjacent(x, y))).length
+      // Berurutan paling dihindari; lalu sedekat mungkin dengan pola ideal; lalu hari kerja dulu.
+      const score = adj * 100 + cur.filter((d) => !want.includes(d)).length * 10 + cur.filter((d) => d === 0 || d === 6).length
+      if (score < bestScore) { bestScore = score; best = [...cur] }
+      return
+    }
+    for (let i = from; i < free.length; i++) pick(i + 1, [...cur, free[i]])
+  }
+  pick(0, [])
+  return best
+}
+
 export function generatePlan(input: PlanInput): Plan {
+  if (focusOfInput(input) === 'gym') return generateGym(input)
   return input.goal === 'base' || !input.raceDate ? generateBase(input) : generateRace(input as PlanInput & { raceDate: ISODate })
 }
 
@@ -96,6 +124,58 @@ function generateBase(input: PlanInput): Plan {
   return {
     id: 'generated', name: `Bangun stamina ${target}`, start, end: schedule[schedule.length - 1].date, weeks, schedule,
     priorityNote: 'Kalau minggu sibuk: prioritas 1 = long run, 2 = gym, 3 = sisanya. Minggu dengan cuma 2–3 sesi tetap minggu yang bagus.',
+    raceTips: [],
+  }
+}
+
+/** Rencana khusus gym: A/B bergantian, belajar teknik dulu, beban naik bertahap, deload tiap minggu ke-4. */
+function generateGym(input: PlanInput): Plan {
+  const { start } = input
+  const per = Math.min(4, Math.max(2, input.gymPerWeek || 3))
+  const days = gymDays(per, input.blockedDays)
+  const blocked = new Set(input.blockedDays ?? [])
+  const walkDay = [6, 0, 3].find((d) => !days.includes(d) && !blocked.has(d))
+  const firstMonday = mondayOf(start)
+  const n = Math.min(16, Math.max(6, input.weeks ?? 12))
+  const weeks: WeekSpec[] = []
+  const schedule: PlannedSession[] = []
+  let ab = 0
+  for (let no = 1; no <= n; no++) {
+    const monday = addDays(firstMonday, (no - 1) * 7)
+    const wStart = no === 1 ? start : monday
+    const wEnd = addDays(monday, 6)
+    const deload = no % 4 === 0 && no < n
+    const learn = no <= 2
+    const sets = learn || deload ? 2 : 3
+    const detail = learn
+      ? `Belajar teknik: ${sets} set x 12, beban ringan (masih bisa 3–4 repetisi lagi). Lihat "Cara gerak" tiap gerakan.`
+      : deload
+        ? 'Deload: 2 set, beban −20%. Tubuh menyerap latihan, minggu depan naik lagi.'
+        : `${sets} set x 8–12. Kalau semua set dapat 12 repetisi bersih, naikkan beban sedikit (2,5–5%) sesi berikutnya.`
+    const labels: string[] = []
+    for (let d = wStart; d <= wEnd; d = addDays(d, 1)) {
+      const dow = fromISO(d).getDay()
+      if (days.includes(dow)) {
+        const kind: SessionKind = ab++ % 2 === 0 ? 'gymA' : 'gymB'
+        labels.push(kind === 'gymA' ? 'A' : 'B')
+        schedule.push({ date: d, kind, title: `Gym ${kind === 'gymA' ? 'A' : 'B'} (full body)${deload ? ' ringan' : ''}`, minutes: learn ? 35 : 45, detail })
+      } else if (blocked.has(dow)) {
+        schedule.push({ date: d, kind: 'rest', title: 'Libur (hari sibuk)', detail: 'Hari yang kamu tandai tidak bisa latihan.' })
+      } else if (dow === walkDay) {
+        schedule.push({ date: d, kind: 'walk', title: "Jalan santai 30' (opsional)", minutes: 30, detail: 'Bagus untuk jantung dan pemulihan otot.' })
+      } else {
+        schedule.push({ date: d, kind: 'rest', title: 'Istirahat', detail: 'Otot tumbuh saat istirahat. Tidur cukup dan makan protein.' })
+      }
+    }
+    weeks.push({
+      no, start: wStart, end: wEnd, deload,
+      longRun: `Gym ${labels.length}x: ${labels.join(', ')}`, midweek: `${sets} set`,
+      note: no === 1 ? 'Minggu pertama: fokus teknik dan kebiasaan, bukan beban berat.' : deload ? 'Deload: lebih ringan supaya tubuh menyerap latihan.' : no === n ? 'Minggu terakhir: bandingkan beban dengan minggu 3, lalu susun rencana berikutnya.' : undefined,
+    })
+  }
+  return {
+    id: 'generated', name: `Kuat & bugar (gym ${per}x/minggu)`, start, end: schedule[schedule.length - 1].date, weeks, schedule,
+    priorityNote: 'Kalau minggu sibuk: 2 sesi gym (A dan B) sudah cukup untuk menjaga kemajuan.',
     raceTips: [],
   }
 }
