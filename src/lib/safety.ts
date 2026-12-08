@@ -54,6 +54,14 @@ export function restingHrVerdict(hr: number | undefined, baseline: number): Verd
   return { level: 'green', title: 'HR istirahat normal', advice: [`HR istirahat ${hr} (batas ${limit}).`] }
 }
 
+/** Rasa badan: capek = lebih ringan, sedang sakit (demam/flu) = istirahat. */
+export function feelVerdict(feel?: string): Verdict {
+  if (feel === 'sakit') return { level: 'red', title: 'Sedang tidak enak badan: istirahat', advice: ['Demam, flu, atau badan tidak enak: istirahat dulu. Latihan lagi setelah 1–2 hari bebas gejala.'] }
+  if (feel === 'capek') return { level: 'yellow', title: 'Badan capek: latihan lebih ringan', advice: ['Badan terasa capek: kurangi durasi atau beban, atau ganti jalan santai.'] }
+  if (feel === 'segar' || feel === 'biasa') return { level: 'green', title: 'Badan terasa baik', advice: [] }
+  return { level: 'unknown', title: 'Rasa badan belum diisi', advice: [] }
+}
+
 export function sleepVerdict(hours?: number): Verdict {
   if (hours == null) return { level: 'unknown', title: 'Tidur belum dicatat', advice: [] }
   if (hours < 5) return { level: 'red', title: "Tidur <5 jam: skip, jalan 20'", advice: [`Tidur ${hours} jam (<5). Skip latihan, cukup jalan kaki 20'. Tidak apa-apa.`] }
@@ -80,6 +88,10 @@ export const NO_BP_NOTE = 'Tensi belum dipantau: tanpa strides dan beban gym tid
 
 export function readiness(input: {
   sys?: number; dia?: number; restingHr?: number; sleepHours?: number; baseline: number; trackBp?: boolean; pain?: Verdict
+  /** Tidak punya jam/band: HR istirahat tidak dipakai. */
+  noHr?: boolean
+  /** Rasa badan (feelVerdict). */
+  feel?: Verdict
   /** Punya hipertensi (minum obat tensi). Default true supaya aman. */
   hypertension?: boolean
   /** Keluhan obat (pusing / batuk kering), lihat symptomVerdict. */
@@ -88,7 +100,9 @@ export function readiness(input: {
   newMedication?: boolean
 }): Readiness {
   const base = input.trackBp === false ? readinessWithoutBp(input) : readinessWithBp(input)
-  const r = withExtra(withExtra(base, input.symptoms), input.pain)
+  let r = withExtra(withExtra(withExtra(base, input.symptoms), input.pain), input.feel)
+  // Tanpa jam/tensi: "badan terasa baik" cukup untuk lampu hijau.
+  if (r.level === 'unknown' && input.trackBp === false && input.feel?.level === 'green') r = { ...r, level: 'green', headline: 'Siap latihan sesuai rencana', canTrain: true }
   return input.newMedication ? { ...r, noStrides: true, noLoadIncrease: true } : r
 }
 
@@ -131,7 +145,7 @@ function readinessWithBp(input: { sys?: number; dia?: number; restingHr?: number
   }
 }
 
-function readinessWithoutBp(input: { restingHr?: number; sleepHours?: number; baseline: number; hypertension?: boolean }): Readiness {
+function readinessWithoutBp(input: { restingHr?: number; sleepHours?: number; baseline: number; hypertension?: boolean; noHr?: boolean }): Readiness {
   const htn = input.hypertension ?? true
   const hr = restingHrVerdict(input.restingHr, input.baseline)
   const sl = sleepVerdict(input.sleepHours)
@@ -141,7 +155,7 @@ function readinessWithoutBp(input: { restingHr?: number; sleepHours?: number; ba
     level === 'red' ? (hr.level === 'red' ? hr.title : sl.title)
     : level === 'yellow' ? sl.title
     : level === 'green' ? 'Siap latihan sesuai rencana'
-    : 'Cek HR istirahat & tidur dulu'
+    : input.restingHr === undefined && input.noHr ? 'Isi jam tidur dan rasa badan dulu' : 'Cek HR istirahat & tidur dulu'
   return {
     level,
     headline,

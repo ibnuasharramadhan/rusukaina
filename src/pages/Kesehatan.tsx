@@ -22,9 +22,9 @@ export function Kesehatan({ params }: { params: URLSearchParams }) {
   const setTab = (x: Tab) => { location.hash = href('kesehatan', { tab: x }) }
   return (
     <div className="page">
-      <PageHeader eyebrow={profile.trackBp ? 'Tensi, obat, makan, tubuh' : 'HR, makan, tubuh'} title="Kesehatan" />
+      <PageHeader eyebrow={profile.trackBp ? 'Tensi, obat, makan, tubuh' : profile.trackHr === false ? 'Cek pagi, makan, tubuh' : 'HR, makan, tubuh'} title="Kesehatan" />
       <Segmented<Tab> value={tab} onChange={setTab} options={[
-        { value: 'tensi', label: profile.trackBp ? 'Tensi & HR' : 'HR & tidur' }, { value: 'makan', label: 'Makan' }, { value: 'tubuh', label: 'Tubuh' },
+        { value: 'tensi', label: profile.trackBp ? 'Tensi & HR' : profile.trackHr === false ? 'Cek pagi' : 'HR & tidur' }, { value: 'makan', label: 'Makan' }, { value: 'tubuh', label: 'Tubuh' },
       ]} />
       {tab === 'tensi' && <TensiTab key={params.toString()} params={params} />}
       {tab === 'makan' && <FoodSection key={params.toString()} params={params} />}
@@ -51,7 +51,7 @@ function DailySection({ params, middle }: { params: URLSearchParams; middle?: Re
   const [limit, setLimit] = useState(14)
   return (
     <>
-      <Card title={profile.trackBp ? 'Tensi, HR istirahat, tidur' : 'HR istirahat & tidur'}>
+      <Card title={profile.trackBp ? 'Tensi, HR istirahat, tidur' : profile.trackHr === false ? 'Tidur & rasa badan' : 'HR istirahat & tidur'}>
         <Field label="Tanggal"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <DailyForm key={date} date={date} />
       </Card>
@@ -64,7 +64,7 @@ function DailySection({ params, middle }: { params: URLSearchParams; middle?: Re
             return (
               <li key={d.date}>
                 <div className="grow">
-                  <b>{formatDate(d.date, true)}</b>{profile.trackBp && ` · ${[d.sys && d.dia ? `${d.sys}/${d.dia}` : null, d.sysPm && d.diaPm ? `malam ${d.sysPm}/${d.diaPm}` : null].filter(Boolean).join(' · ') || '–'}`} · HR {d.restingHr ?? '–'}
+                  <b>{formatDate(d.date, true)}</b>{profile.trackBp && ` · ${[d.sys && d.dia ? `${d.sys}/${d.dia}` : null, d.sysPm && d.diaPm ? `malam ${d.sysPm}/${d.diaPm}` : null].filter(Boolean).join(' · ') || '–'}`} {d.restingHr != null && ` · HR ${d.restingHr}`}{d.feel && ` · ${d.feel === 'sakit' ? 'tidak enak badan' : d.feel}`}
                   {d.sleepHours != null && ` · tidur ${d.sleepHours} j`}
                   {d.dizzy && ' · pusing'}{d.dryCough && ' · batuk kering'}
                   {!!d.painAreas?.length && ` · nyeri ${d.painAreas.join(', ').toLowerCase()}${d.painScore ? ` ${d.painScore}/10` : ''}`}

@@ -25,7 +25,7 @@ export function CatatSheet({ onClose }: { onClose: () => void }) {
     ...(focus === 'gym' ? [] : [{ label: 'Lari / jalan', sub: 'Ketik, atau impor file jam', icon: 'route' as const, tone: 'run', to: href('catat', { tab: 'lari' }) }]),
     ...(focus === 'run' ? [] : [{ label: 'Gym', sub: `Gym ${gymW}, beban dari sesi lalu`, icon: 'dumbbell' as const, tone: 'gym', to: href('catat', { tab: 'gym', w: gymW }) }]),
     ...(focus === 'gym' ? [{ label: 'Jalan / kardio', sub: 'Jalan kaki, treadmill, sepeda', icon: 'route' as const, tone: 'walk', to: href('catat', { tab: 'lari', type: 'walk' }) }] : []),
-    { label: profile.trackBp ? 'Tensi & HR' : 'HR & tidur', sub: profile.trackBp ? 'Pagi / malam' : 'HR istirahat, tidur', icon: 'heart', tone: 'bp', to: href('kesehatan', { tab: 'tensi' }) },
+    { label: profile.trackBp ? 'Tensi & HR' : profile.trackHr === false ? 'Cek pagi' : 'HR & tidur', sub: profile.trackBp ? 'Pagi / malam' : profile.trackHr === false ? 'Tidur, rasa badan' : 'HR istirahat, tidur', icon: 'heart', tone: 'bp', to: href('kesehatan', { tab: 'tensi' }) },
     { label: 'Makan', sub: 'Pilih menu atau foto (AI)', icon: 'food', tone: 'food', to: href('kesehatan', { tab: 'makan' }) },
     ...(profile.medName ? [{ label: 'Obat', sub: 'Centang dosis hari ini', icon: 'pill' as const, tone: 'med', to: href('kesehatan', { tab: 'tensi' }) }] : []),
     { label: 'Berat & perut', sub: 'Komposisi tubuh', icon: 'scale', tone: 'body', to: href('kesehatan', { tab: 'tubuh' }) },

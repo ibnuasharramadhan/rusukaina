@@ -94,11 +94,15 @@ export function HealthCharts() {
   const bpDays = daily.flatMap((d) => { const b = dayBp(d); return b ? [{ date: d.date, ...b }] : [] })
   const hrRows = daily.filter((d) => d.restingHr && d.date >= addDays(t, -6) && d.date <= t)
   const hr7 = hrRows.length ? Math.round(hrRows.reduce((a, d) => a + d.restingHr!, 0) / hrRows.length) : null
+  const showHr = profile.trackHr !== false || daily.some((d) => d.restingHr)
+  const sleepRows = daily.filter((d) => d.sleepHours != null && d.date >= addDays(t, -6) && d.date <= t)
+  const sleep7 = sleepRows.length ? Math.round((sleepRows.reduce((a, d) => a + d.sleepHours!, 0) / sleepRows.length) * 10) / 10 : null
   return (
     <>
       <div className="stats grid4">
         {profile.trackBp && <Stat label="Tensi 7 hari" value={avg7 ? `${avg7.sys}/${avg7.dia}` : '–'} sub={avg7 ? `${avg7.n} hari` : 'belum ada'} />}
-        <Stat label="HR istirahat 7 hari" value={hr7 ?? '–'} sub={hr7 ? `batas ${profile.restingHrBaseline + 7}` : 'belum ada'} />
+        {showHr && <Stat label="HR istirahat 7 hari" value={hr7 ?? '–'} sub={hr7 ? `batas ${profile.restingHrBaseline + 7}` : 'belum ada'} />}
+        {sleep7 != null && <Stat label="Tidur 7 hari" value={`${String(sleep7).replace('.', ',')} j`} sub="rata-rata per malam" />}
       </div>
       {profile.trackBp && <Card title="Tekanan darah">
         <p className="muted small">Per hari: rata-rata pagi dan malam (atau yang dicatat saja). Target dokter umumnya &lt;130–140. Garis 140 = batas kuning, 160 = jangan latihan.</p>
@@ -112,13 +116,13 @@ export function HealthCharts() {
         />
       </Card>}
 
-      <Card title="HR istirahat">
+      {showHr && <Card title="HR istirahat">
         <p className="muted small">Naik ≥{profile.restingHrBaseline + 7} = kurang pulih. Turun pelan-pelan = jantung makin efisien.</p>
         <LineChart
           series={[{ name: 'HR istirahat', color: C.s1, points: daily.filter((d) => d.restingHr).map((d) => ({ x: d.date, y: d.restingHr! })) }]}
           refs={[{ y: profile.restingHrBaseline + 7, label: String(profile.restingHrBaseline + 7), tone: 'warn' }]}
         />
-      </Card>
+      </Card>}
 
     </>
   )

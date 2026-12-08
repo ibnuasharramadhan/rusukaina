@@ -334,7 +334,7 @@ function ProfileForm() {
   const { profile, refresh } = useData()
   const [f, setF] = useState({
     name: profile.name, birthDate: profile.birthDate, rest: String(profile.restingHrBaseline), max: String(profile.maxHr), cap: String(profile.easyCap),
-    trackBp: profile.trackBp, medName: profile.medName ?? '', medStart: profile.medStart ?? '',
+    trackBp: profile.trackBp, trackHr: profile.trackHr !== false, medName: profile.medName ?? '', medStart: profile.medStart ?? '',
     medSchedule: formatMedSchedule(profile.medSchedule), medNotes: profile.medNotes ?? '',
   })
   const [ok, setOk] = useState(false)
@@ -350,7 +350,7 @@ function ProfileForm() {
     await saveProfile({
       ...profile, name: f.name.trim() || profile.name, birthDate: f.birthDate || profile.birthDate,
       restingHrBaseline: num(f.rest) ?? profile.restingHrBaseline, maxHr: num(f.max) ?? profile.maxHr, easyCap: num(f.cap) ?? profile.easyCap,
-      trackBp: f.trackBp, medName: f.medName.trim() || undefined, medStart: f.medStart || undefined,
+      trackBp: f.trackBp, trackHr: f.trackHr, medName: f.medName.trim() || undefined, medStart: f.medStart || undefined,
       medSchedule: parseMedSchedule(f.medSchedule).length ? parseMedSchedule(f.medSchedule) : undefined, medNotes: f.medNotes.trim() || undefined,
     })
     await refresh()
@@ -364,11 +364,12 @@ function ProfileForm() {
           <Field label="Tanggal lahir"><input type="date" value={f.birthDate} onChange={set('birthDate')} /></Field>
         </div>
         <div className="row3">
-          <Field label="HR istirahat normal"><input inputMode="numeric" value={f.rest} onChange={set('rest')} /></Field>
+          <Field label={f.trackHr ? 'HR istirahat normal' : 'HR istirahat (perkiraan)'}><input inputMode="numeric" value={f.rest} onChange={set('rest')} /></Field>
           <Field label="HR maks"><input inputMode="numeric" value={f.max} onChange={set('max')} /></Field>
           <Field label="Batas HR easy"><input inputMode="numeric" value={f.cap} onChange={set('cap')} /></Field>
         </div>
         <p className="hint">Ubah angka ini hanya setelah diskusi dengan {hasCoach(profile) ? 'coach atau dokter' : 'dokter'}. Zona HR dihitung ulang otomatis.</p>
+        <label className="check"><input type="checkbox" checked={f.trackHr} onChange={set('trackHr')} /> Saya punya jam/band (catat HR istirahat tiap pagi)</label>
         <label className="check"><input type="checkbox" checked={f.trackBp} onChange={set('trackBp')} /> Saya punya tensimeter (tampilkan input & grafik tensi)</label>
         <Field label="Obat tensi rutin (kosongkan kalau tidak ada)"><input value={f.medName} onChange={set('medName')} placeholder="mis. Amlodipin 5 mg" /></Field>
         {f.medName.trim() && (

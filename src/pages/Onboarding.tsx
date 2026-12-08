@@ -30,8 +30,9 @@ export function Onboarding() {
   const [f, setF] = useState(() => ({
     name: needsOnboarding ? '' : profile.name,
     birthDate: needsOnboarding ? '' : profile.birthDate,
-    rest: needsOnboarding ? '' : String(profile.restingHrBaseline),
+    rest: needsOnboarding || profile.trackHr === false ? '' : String(profile.restingHrBaseline),
     trackBp: needsOnboarding ? false : profile.trackBp,
+    htn: needsOnboarding ? false : !!profile.medName || profile.trackBp,
     medName: needsOnboarding ? '' : profile.medName ?? '',
     focus: (prev ? focusOfInput(prev) : 'both') as TrainingFocus,
     goal: (prev?.goal ?? (prev?.raceDate ? 'race' : 'base')) as 'race' | 'base',
@@ -69,7 +70,7 @@ export function Onboarding() {
       const rest = num(f.rest)
       if (!f.name.trim()) return setErr('Isi nama dulu.')
       if (!f.birthDate || f.birthDate > addDays(t, -365 * 12)) return setErr('Isi tanggal lahir.')
-      if (!rest || rest < 35 || rest > 100) return setErr('HR istirahat biasanya 45–80. Lihat di jam/band saat baru bangun.')
+      if (f.rest.trim() && (!rest || rest < 35 || rest > 100)) return setErr('HR istirahat biasanya 45–80. Kalau tidak tahu, kosongkan saja.')
     }
     if (step === 1 && !input) return setErr(`Pilih tanggal race paling cepat ${formatDate(addDays(t, 14))} (minimal 2 minggu persiapan), atau pilih Bangun stamina.`)
     setStep(step + 1)
@@ -78,10 +79,12 @@ export function Onboarding() {
   async function finish(e: React.MouseEvent) {
     if (!input) return
     const origin = originOf(e)
-    const rest = num(f.rest)!
+    // Tanpa jam/band: HR istirahat diperkirakan 70 (rata-rata dewasa) hanya untuk menghitung batas HR easy.
+    const known = num(f.rest)
+    const rest = known ?? 70
     const p: Profile = {
-      name: f.name.trim(), birthDate: f.birthDate, restingHrBaseline: rest, ...hrDefaults(f.birthDate, rest),
-      raceDate: input.raceDate, raceName: input.raceName, trackBp: f.trackBp, medName: f.medName.trim() || undefined,
+      name: f.name.trim(), birthDate: f.birthDate, restingHrBaseline: rest, trackHr: known != null, ...hrDefaults(f.birthDate, rest),
+      raceDate: input.raceDate, raceName: input.raceName, trackBp: f.htn && f.trackBp, medName: f.htn ? f.medName.trim() || undefined : undefined,
       plan: { kind: 'generated', input },
     }
     await saveProfile(p)
@@ -103,10 +106,15 @@ export function Onboarding() {
           <div className="form">
             <Field label="Nama panggilan"><input value={f.name} onChange={set('name')} autoComplete="given-name" /></Field>
             <Field label="Tanggal lahir"><input type="date" value={f.birthDate} onChange={set('birthDate')} /></Field>
-            <Field label="HR istirahat (bpm)" hint="Lihat di jam/band saat baru bangun, sebelum turun dari kasur."><input inputMode="numeric" value={f.rest} onChange={set('rest')} placeholder="60" /></Field>
-            <label className="check"><input type="checkbox" checked={f.trackBp} onChange={set('trackBp')} /> Saya punya tensimeter dan ingin memantau tensi</label>
-            <Field label="Obat tensi rutin (kosongkan kalau tidak ada)"><input value={f.medName} onChange={set('medName')} placeholder="mis. Amlodipin" /></Field>
-            <p className="hint">Punya hipertensi, penyakit jantung, atau pernah nyeri dada saat olahraga? Konsultasikan ke dokter dulu sebelum mulai.</p>
+            <Field label="HR istirahat (opsional)" hint="Kalau punya jam/band: lihat saat baru bangun. Tidak punya? Kosongkan saja, cek pagi cukup pakai jam tidur dan rasa badan."><input inputMode="numeric" value={f.rest} onChange={set('rest')} placeholder="mis. 60" /></Field>
+            <label className="check"><input type="checkbox" checked={f.htn} onChange={set('htn')} /> Saya punya darah tinggi (hipertensi)</label>
+            {f.htn && (
+              <>
+                <Field label="Obat tensi rutin (kosongkan kalau tidak ada)"><input value={f.medName} onChange={set('medName')} placeholder="mis. Amlodipin" /></Field>
+                <label className="check"><input type="checkbox" checked={f.trackBp} onChange={set('trackBp')} /> Saya punya tensimeter dan ingin mencatat tensi</label>
+              </>
+            )}
+            <p className="hint">Punya penyakit jantung, darah tinggi, atau pernah nyeri dada saat olahraga? Konsultasikan ke dokter dulu sebelum mulai.</p>
           </div>
         </Card>
       )}
