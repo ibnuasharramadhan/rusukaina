@@ -1,4 +1,4 @@
-// Preset: rencana Ibnu 7 Des 2026 – 7 Mar 2027 (pasca UI Ultra → base 5K), disalin dari
+// Preset: rencana Ibnu 7 Des 2026 – 14 Mar 2027 (pasca UI Ultra → base 5K), disalin dari
 // latihan/rencana-des-2026-mar-2027.md (revisi 8 Des). Selasa & Kamis biasanya deployment sampai larut,
 // jadi Rabu & Jumat ringan; lari utama outdoor di Sabtu atau hari libur.
 // Pola: Sen lari easy (tes/strides), Sel Gym A, Rab lari ringan, Kam Gym B, Jum istirahat/jalan,
@@ -10,7 +10,7 @@ import type { Exercise } from '../gym'
 import type { Plan, WeekSpec } from '../plan'
 
 type Run = Omit<PlannedSession, 'date'>
-type Week = WeekSpec & { mon: Run; wed: Run; fri?: Run; sat: Run; gymNote?: string; light?: boolean; freeze?: boolean }
+type Week = WeekSpec & { mon: Run; wed: Run; fri?: Run; sat: Run; gymNote?: string; light?: boolean; freeze?: boolean; ramadan?: boolean }
 
 const km = (n: number) => String(n).replace('.', ',')
 const HR = 'HR ≤145. Treadmill incline 1%. Pelankan atau jalan sebentar kalau HR naik.'
@@ -19,6 +19,7 @@ const OUT = 'Outdoor 🌳 pagi sebelum 07.00, rute datar. HR ≤145 walau pace 8
 const STRIDES = 'Strides hanya kalau sudah izin dokter Prolanis dan tensi rumah rata-rata < 140/90. Tanpa izin: lari easy saja.'
 const TEST = 'Tes aerobik 3 km: treadmill incline 1%, setelah jalan/jog 10\'. Jaga HR 140–145 (atur kecepatan tiap 30"), catat pace rata-rata. Bukan time trial.'
 const PUASA = 'Setelah berbuka (±1–1,5 jam setelah makan atau setelah tarawih). Sebelum berbuka cukup jalan, jangan lari.'
+const GYM_PUASA = 'Saat puasa, jam istirahat siang tetap boleh tapi ringan: 25–30\', 2 set, RPE 5–6, beban tidak naik, istirahat antar set lebih lama. Pusing, berkunang, atau jantung berdebar → berhenti, duduk. Terlalu lemas siang itu → lewati, ganti latihan rumah 15\' setelah tarawih di malam tanpa deployment.'
 const FREEZE = 'Masa freeze (tanpa deployment): lari normal.'
 
 const easy = (k: number, detail = HR): Run => ({ kind: 'easy', title: `Lari easy ${km(k)} km`, km: k, detail })
@@ -86,37 +87,49 @@ const WEEKS: Week[] = [
   },
   // Fase 4: Ramadan, menjaga base
   {
-    no: 10, start: '2027-02-08', end: '2027-02-14', longRun: "Sabtu 30'", midweek: "Senin 30', Rabu 20–25'", light: true,
-    note: 'Ramadan 1: adaptasi puasa, tanpa strides. Minum 2–2,5 liter antara berbuka dan sahur. Jadwal obat saat puasa dari dokter. Malam deployment → Rabu/Jumat istirahat total.',
-    mon: mins(30), wed: mins(22, 'easy', 'Atau jalan.'), sat: mins(30, 'long', 'Boleh outdoor malam setelah tarawih di rute terang.'), gymNote: 'Setelah berbuka, 2 set.',
+    no: 10, start: '2027-02-08', end: '2027-02-14', longRun: "Sabtu 30'", midweek: "Senin 30', Rabu 20–25'", light: true, ramadan: true,
+    note: 'Ramadan 1 (1 Ramadan ±8 Feb; kalau pemerintah menetapkan 9 Feb, Senin lari seperti biasa): adaptasi puasa, tanpa strides. Minum 2–2,5 liter antara berbuka dan sahur. Jadwal obat saat puasa dari dokter. Malam deployment → Rabu/Jumat istirahat total.',
+    mon: mins(30), wed: mins(22, 'easy', 'Atau jalan.'), sat: mins(30, 'long', 'Boleh outdoor malam setelah tarawih di rute terang.'),
   },
-  { no: 11, start: '2027-02-15', end: '2027-02-21', longRun: "Sabtu 40'", midweek: "Senin 30', Rabu 25'", note: 'Ramadan 2: menjaga base.', mon: mins(30), wed: mins(25), sat: mins(40, 'long'), gymNote: 'Setelah berbuka, 2–3 set.' },
-  { no: 12, start: '2027-02-22', end: '2027-02-28', longRun: "Sabtu 45'", midweek: "Senin 30', Rabu 25'", note: 'Ramadan 3: menjaga base.', mon: mins(30), wed: mins(25), sat: mins(45, 'long'), gymNote: 'Setelah berbuka.' },
+  { no: 11, start: '2027-02-15', end: '2027-02-21', longRun: "Sabtu 40'", midweek: "Senin 30', Rabu 25'", ramadan: true, note: 'Ramadan 2: menjaga base. Lari setelah berbuka; Sabtu boleh outdoor malam setelah tarawih.', mon: mins(30), wed: mins(25), sat: mins(40, 'long') },
+  { no: 12, start: '2027-02-22', end: '2027-02-28', longRun: "Sabtu 45'", midweek: "Senin 30', Rabu 25'", ramadan: true, note: 'Ramadan 3: menjaga base, lari Sabtu terpanjang selama puasa. Kurang tidur karena sahur → Rabu ganti jalan.', mon: mins(30), wed: mins(25), sat: mins(45, 'long') },
   {
-    no: 13, start: '2027-03-01', end: '2027-03-07', longRun: "Sabtu 40'", midweek: "Senin 30', Rabu jalan 30'", deload: true, light: true,
-    note: 'Ramadan 4: sibuk jelang Lebaran, cukup 2 lari. Setelah Lebaran: 1 minggu kembali bertahap, lalu rencana berikutnya.',
-    mon: mins(30), wed: walk("Jalan santai 30'", 30, PUASA), sat: mins(40, 'long'), gymNote: 'Setelah berbuka, 2 set.',
+    no: 13, start: '2027-03-01', end: '2027-03-07', longRun: "Sabtu 40'", midweek: "Senin 30', Rabu jalan 30'", deload: true, light: true, ramadan: true,
+    note: 'Ramadan 4: sibuk jelang Lebaran dan 10 malam terakhir, cukup 2 lari. Persiapan mudik → lari Sabtu boleh diganti jalan.',
+    mon: mins(30), wed: walk("Jalan santai 30'", 30, PUASA), sat: mins(40, 'long'),
+  },
+  // Lebaran: kembali bertahap
+  {
+    no: 14, start: '2027-03-08', end: '2027-03-14', longRun: "🌳 Sabtu 30' outdoor", midweek: "Kamis jalan 30'", light: true, deload: true,
+    note: 'Lebaran (1 Syawal ±9–10 Mar, ikuti penetapan pemerintah). Minggu santai: jalan + 1 lari pendek. Opor & kue Lebaran tinggi garam, jaga tensi dan cek tensi pagi. Minggu depan 3x 30\' easy, lalu rencana berikutnya.',
+    mon: walk("Jalan santai 20' menjelang berbuka", 20, 'Hari puasa terakhir (perkiraan). Tidak lari.'),
+    wed: { kind: 'rest', title: 'Libur Lebaran', detail: 'Silaturahmi. Kalau sempat, jalan kaki 20–30\' sudah cukup.' },
+    fri: walk("Jalan santai 30'", 30, 'Besok lari pagi pertama setelah Ramadan.'),
+    sat: { kind: 'long', title: "🌳 Lari easy 30' outdoor (pagi)", minutes: 30, detail: `${OUT} Lari pagi pertama setelah sebulan lari malam: pelan, HR ≤140.` },
   },
 ]
 
 const HOME = 'Latihan rumah: push-up 3x8–12, glute bridge 3x15, split squat 2x10/kaki, calf raise 1 kaki 3x12, plank 3x20".'
 
 const OVERRIDES: Record<ISODate, Run> = {
+  // Lebaran: Gym kantor tutup (libur & cuti bersama).
+  '2027-03-09': { kind: 'rest', title: 'Libur Lebaran', detail: 'Idulfitri (perkiraan). Istirahat, silaturahmi.' },
+  '2027-03-11': walk("Jalan santai 30'", 30, 'Gym kantor kemungkinan tutup (cuti bersama). Jalan pagi santai.'),
   '2026-12-24': { kind: 'gymB', title: 'Gym B atau latihan rumah', minutes: 35, detail: `Gym kantor mungkin tutup sekitar Natal. ${HOME}` },
 }
 
 function sessionFor(date: ISODate, w: Week): PlannedSession {
   const dow = fromISO(date).getDay() // 0 Min ... 6 Sab
   const deploy = w.freeze || date >= '2026-12-17' && date <= '2027-01-02' ? 'Masa freeze, tanpa deployment.' : 'Sebelum deployment malam.'
-  const gym = `Jam istirahat siang, 35–40'. ${deploy} RPE 6–7, hembuskan napas saat mendorong.${w.gymNote ? ` ${w.gymNote}` : w.light ? ' 2 set, beban tidak naik.' : ''}`
+  const gym = w.ramadan ? GYM_PUASA : `Jam istirahat siang, 35–40'. ${deploy} RPE 6–7, hembuskan napas saat mendorong.${w.gymNote ? ` ${w.gymNote}` : w.light ? ' 2 set, beban tidak naik.' : ''}`
   switch (dow) {
     case 1: return { date, ...w.mon }
-    case 2: return { date, kind: 'gymA', title: `Gym A kaki + dorong${w.light ? ' (ringan)' : ''}`, minutes: 40, detail: gym }
+    case 2: return { date, kind: 'gymA', title: `Gym A kaki + dorong${w.light || w.ramadan ? ' (ringan)' : ''}`, minutes: 40, detail: gym }
     case 3: return { date, ...w.wed }
-    case 4: return { date, kind: 'gymB', title: `Gym B tubuh atas + punggung${w.light ? ' (ringan)' : ''}`, minutes: 40, detail: gym }
-    case 5: return { date, ...(w.fri ?? walk("Istirahat / jalan santai 20–30'", 25, 'Hari setelah deployment: ringan. Tidak lari, besok lari utama.')) }
+    case 4: return { date, kind: 'gymB', title: `Gym B tubuh atas + punggung${w.light || w.ramadan ? ' (ringan)' : ''}`, minutes: 40, detail: gym }
+    case 5: return { date, ...(w.fri ?? (w.ramadan ? walk("Istirahat / jalan santai 20' menjelang berbuka", 20, 'Hari setelah deployment: ringan. Jalan pelan, jangan lari sebelum berbuka.') : walk("Istirahat / jalan santai 20–30'", 25, 'Hari setelah deployment: ringan. Tidak lari, besok lari utama.'))) }
     case 6: return { date, ...w.sat }
-    default: return { date, kind: 'rest', title: 'Istirahat / jalan santai', detail: 'Kalau lari utama Sabtu batal, pindah ke sini (pagi).' }
+    default: return { date, kind: 'rest', title: 'Istirahat / jalan santai', detail: w.ramadan ? 'Kalau lari Sabtu batal, pindah ke sini (setelah berbuka).' : 'Kalau lari utama Sabtu batal, pindah ke sini (pagi).' }
   }
 }
 
@@ -156,8 +169,8 @@ export const IBNU_BASE_PLAN: Plan = {
   id: 'ibnu-base5k',
   name: 'Base 5K: stamina & HR stabil',
   start: '2026-12-07',
-  end: '2027-03-07',
-  weeks: WEEKS.map(({ mon: _m, wed: _w, fri: _f, sat: _s, gymNote: _g, light: _l, freeze: _z, ...w }) => w),
+  end: '2027-03-14',
+  weeks: WEEKS.map(({ mon: _m, wed: _w, fri: _f, sat: _s, gymNote: _g, light: _l, freeze: _z, ramadan: _r, ...w }) => w),
   schedule: buildSchedule(),
   gym: IBNU_BASE_GYM,
   priorityNote: 'Minggu kacau: prioritas 1 = lari utama akhir pekan, 2 = Gym A + B, 3 = lari Senin, 4 = lari Rabu. Sabtu batal → lari utama pindah ke Minggu pagi, bukan ditambah di hari lain.',

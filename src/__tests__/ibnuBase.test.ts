@@ -7,10 +7,10 @@ import { addDays, fromISO } from '../lib/date'
 const { schedule, weeks } = IBNU_BASE_PLAN
 const isRun = (k: string) => k === 'easy' || k === 'long' || k === 'race'
 
-describe('rencana pasca UI Ultra (7 Des 2026 – 7 Mar 2027)', () => {
-  it('13 minggu Senin–Minggu tanpa celah', () => {
-    expect(weeks).toHaveLength(13)
-    expect(schedule).toHaveLength(91)
+describe('rencana pasca UI Ultra (7 Des 2026 – 14 Mar 2027)', () => {
+  it('14 minggu Senin–Minggu tanpa celah', () => {
+    expect(weeks).toHaveLength(14)
+    expect(schedule).toHaveLength(98)
     weeks.forEach((w, i) => {
       expect(fromISO(w.start).getDay()).toBe(1)
       expect(w.end).toBe(addDays(w.start, 6))
@@ -42,5 +42,17 @@ describe('rencana pasca UI Ultra (7 Des 2026 – 7 Mar 2027)', () => {
   it('preset Ibnu pindah fase otomatis setelah race', () => {
     expect(ibnuPlanOn('2026-12-05')).toBe(IBNU_PLAN)
     expect(ibnuPlanOn('2026-12-07')).toBe(IBNU_BASE_PLAN)
+  })
+  it('Ramadan: lari setelah berbuka, gym ringan siang, Lebaran tanpa gym', () => {
+    const ram = schedule.filter((x) => x.date >= '2027-02-08' && x.date <= '2027-03-07')
+    for (const s of ram.filter((x) => x.kind === 'easy' || x.kind === 'long')) expect(s.detail, s.date).toMatch(/berbuka/)
+    for (const s of ram.filter((x) => x.kind === 'gymA' || x.kind === 'gymB')) {
+      expect(s.title, s.date).toMatch(/ringan/)
+      expect(s.detail, s.date).toMatch(/puasa/)
+    }
+    const lebaran = schedule.filter((x) => x.date >= '2027-03-08' && x.date <= '2027-03-14')
+    expect(lebaran.some((x) => x.kind === 'gymA' || x.kind === 'gymB')).toBe(false)
+    expect(lebaran.filter((x) => isRun(x.kind))).toHaveLength(1)
+    expect(schedule[schedule.length - 1].date).toBe('2027-03-14')
   })
 })
