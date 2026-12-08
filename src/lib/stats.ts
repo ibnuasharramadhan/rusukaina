@@ -1,3 +1,4 @@
+import { formatSets } from './gymSets'
 import { MAX_RUNS_PER_WEEK, plan, sessionOn, weekOf } from '../data/plan'
 import { averageBp, dayBp } from './bp'
 import { measures } from './bodycomp'
@@ -121,7 +122,11 @@ export function coachSummary(input: { runs: RunLog[]; walks?: RunLog[]; daily: D
   const gym = input.gym.filter((g) => inRange(g.date))
   lines.push('', `GYM (${gym.length}x)`)
   for (const g of gym) {
-    const ex = g.exercises.filter((e) => e.setsDone > 0).map((e) => `${e.exercise}${e.weightKg ? ` ${e.weightKg}kg` : ''} ${e.setsDone}set${e.easy ? ' (ringan)' : ''}`)
+    const ex = g.exercises.filter((e) => e.setsDone > 0).map((e) => {
+      const sets = (e.sets ?? []).filter((x) => x.done)
+      const detail = sets.some((x) => x.reps != null || x.sec != null) ? ` ${formatSets(sets)}` : `${e.weightKg ? ` ${e.weightKg}kg` : ''} ${e.setsDone}set`
+      return `${e.exercise}${detail}${e.easy ? ' (ringan)' : ''}`
+    })
     lines.push(`- ${formatDate(g.date, true)}: Gym ${g.workout}${g.rpe ? `, RPE ${g.rpe}` : ''}. ${ex.join('; ')}${g.notes ? `. ${g.notes}` : ''}`)
   }
 
