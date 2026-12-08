@@ -1,4 +1,5 @@
 import type { GymLog, GymSet } from '../lib/types'
+import { formatSets } from '../lib/gymSets'
 import { matchMove, type MoveId } from './moves'
 
 export interface Exercise {
@@ -50,7 +51,11 @@ export function extraExercises(g: GymLog | undefined, workout: 'A' | 'B', progra
 export function gymSummary(g: GymLog): string {
   const done = g.exercises.filter((e) => e.setsDone > 0)
   if (!done.length) return 'Belum ada set tercatat'
-  return `${done.length} latihan: ${done.map((e) => `${e.exercise}${e.weightKg ? ` ${String(e.weightKg).replace('.', ',')} kg` : ''}`).join(', ')}`
+  return `${done.length} latihan: ${done.map((e) => {
+    const sets = (e.sets ?? []).filter((x) => x.done)
+    if (sets.some((x) => x.reps != null || x.sec != null)) return `${e.exercise} ${formatSets(sets)}`
+    return `${e.exercise}${e.weightKg ? ` ${String(e.weightKg).replace('.', ',')} kg` : ''}`
+  }).join(', ')}`
 }
 
 export function moveFor(e: Pick<Exercise, 'name' | 'move'>): MoveId | undefined {

@@ -95,10 +95,21 @@ export interface DailyLog {
   updatedAt: number
 }
 
+/** Satu set: beban, repetisi (atau detik untuk gerakan tahan), dan sudah selesai atau belum. */
+export interface SetEntry {
+  kg?: number
+  reps?: number
+  sec?: number
+  done?: boolean
+}
+
 export interface GymSet {
   exercise: string
+  /** Beban terberat dari set yang selesai (ringkasan; detail per set di `sets`). */
   weightKg?: number
   setsDone: number
+  /** Detail per set. Catatan lama tanpa ini dibaca dari weightKg + setsDone. */
+  sets?: SetEntry[]
   /** Semua set terasa ringan (RPE < 6): kandidat naik beban. */
   easy?: boolean
 }

@@ -1,21 +1,21 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { ShareSheet } from '../components/ShareSheet'
 import { Icon } from '../components/icons'
-import { Card, Field, LevelBadge, num, PageHeader, Segmented } from '../components/ui'
-import { MoveToggle } from '../components/MoveDemo'
-import { extraExercises, GYM_RULES, moveFor } from '../data/gym'
-import { gymProgram, sessionOn } from '../data/plan'
+import { Card, Field, num, PageHeader, Segmented } from '../components/ui'
+import { sessionOn } from '../data/plan'
 import { importActivityFiles } from '../lib/activityFile'
-import { dayReadiness, defaultShoeId } from '../lib/body'
+import { defaultShoeId } from '../lib/body'
 import { formatDate, today } from '../lib/date'
-import { saveGym, saveRun, uid } from '../lib/db'
-import { formatDuration, formatPace, paceSecPerKm, parseDuration } from '../lib/pace'
+import { saveRun, uid } from '../lib/db'
+import { formatPace, paceSecPerKm } from '../lib/pace'
+import { DurationInput } from '../components/inputs'
+import { GymForm } from '../components/GymForm'
 import { href } from '../lib/router'
-import { NO_BP_NOTE, runFlags } from '../lib/safety'
+import { runFlags } from '../lib/safety'
 import { runRuleWarnings } from '../lib/stats'
 import { celebrate } from '../lib/motion'
 import { useData } from '../lib/store'
-import type { GymLog, GymSet, RunLog, RunType } from '../lib/types'
+import type { RunLog, RunType } from '../lib/types'
 import { karvonenZones, zoneFor } from '../lib/zones'
 
 type Tab = 'lari' | 'gym'
@@ -29,7 +29,7 @@ export function Log({ params }: { params: URLSearchParams }) {
     <div className="page">
       <PageHeader eyebrow={<a className="link" href={href('latihan', { v: 'riwayat' })}>‹ Riwayat latihan</a>} title="Catat latihan" />
       <Segmented<Tab> value={tab} onChange={setTab} options={[{ value: 'lari', label: 'Lari / jalan' }, { value: 'gym', label: 'Gym' }]} />
-      {tab === 'gym' ? <GymSection key={params.toString()} params={params} /> : <RunSection key={params.toString()} params={params} />}
+      {tab === 'gym' ? <GymForm key={params.get('id') ?? params.get('date') ?? 'baru'} params={params} /> : <RunSection key={params.toString()} params={params} />}
     </div>
   )
 }
@@ -47,7 +47,6 @@ function RunSection({ params }: { params: URLSearchParams }) {
     time: editing?.time ?? '',
     type: editing?.type ?? (params.get('type') === 'walk' || planned?.kind === 'walk' ? 'walk' : planned?.kind === 'race' ? 'race' : 'treadmill') as RunType,
     distance: editing ? String(editing.distanceKm) : '',
-    duration: editing ? formatDuration(editing.durationSec) : '',
     avgHr: editing?.avgHr ? String(editing.avgHr) : '',
     maxHr: editing?.maxHr ? String(editing.maxHr) : '',
     cadence: editing?.cadence ? String(editing.cadence) : '',
@@ -64,7 +63,7 @@ function RunSection({ params }: { params: URLSearchParams }) {
   const set = (k: keyof typeof f) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => setF({ ...f, [k]: e.target.value })
 
   const dist = num(f.distance)
-  const dur = parseDuration(f.duration)
+  const [dur, setDur] = useState<number | undefined>(editing?.durationSec)
   const pace = dist && dur ? paceSecPerKm(dist, dur) : null
   const zones = karvonenZones(profile.restingHrBaseline, profile.maxHr)
   const avg = num(f.avgHr)
@@ -75,7 +74,7 @@ function RunSection({ params }: { params: URLSearchParams }) {
   async function submit(e: React.FormEvent) {
     e.preventDefault()
     if (!dist || dist <= 0 || dist > 100) return setErr('Isi jarak dalam km, misalnya 5,15.')
-    if (!dur) return setErr('Isi durasi seperti 36:02 atau 1:05:30.')
+    if (!dur) return setErr('Isi durasi: menit dan detik, misalnya 36 dan 02.')
     const now = Date.now()
     const run: RunLog = {
       id: editing?.id ?? uid(), date: f.date, time: f.time || undefined, type: f.type,
@@ -88,7 +87,8 @@ function RunSection({ params }: { params: URLSearchParams }) {
     await refresh()
     setErr('')
     setSaved(run)
-    if (!editing) setF({ ...f, distance: '', duration: '', avgHr: '', maxHr: '', cadence: '', rpe: '', splits: '', notes: '', kcal: '', shoeId: f.shoeId })
+    if (!editing) setDur(undefined)
+    if (!editing) setF({ ...f, distance: '', avgHr: '', maxHr: '', cadence: '', rpe: '', splits: '', notes: '', kcal: '', shoeId: f.shoeId })
   }
 
   return (
@@ -109,11 +109,11 @@ function RunSection({ params }: { params: URLSearchParams }) {
               </select>
             </Field>
           </div>
-          <div className="row3">
-            <Field label="Jarak (km)"><input inputMode="decimal" value={f.distance} onChange={set('distance')} placeholder="5,15" /></Field>
-            <Field label="Durasi" hint="mm:ss / j:mm:ss"><input inputMode="numeric" value={f.duration} onChange={set('duration')} placeholder="36:02" /></Field>
+          <div className="row2 even">
+            <Field label="Jarak (km)" hint="koma atau titik"><input inputMode="decimal" value={f.distance} onChange={set('distance')} placeholder="5,15" /></Field>
             <Field label="Pace"><output className="out">{formatPace(pace)}</output></Field>
           </div>
+          <Field label="Durasi (jam, menit, detik)"><DurationInput value={dur} onChange={setDur} /></Field>
           <div className="row3">
             <Field label="HR rata-rata" hint={zone ? zone.name : undefined}><input inputMode="numeric" value={f.avgHr} onChange={set('avgHr')} placeholder="140" /></Field>
             <Field label="HR maks"><input inputMode="numeric" value={f.maxHr} onChange={set('maxHr')} /></Field>
@@ -183,175 +183,6 @@ export function FileImport({ existing, onDone }: { existing: RunLog[]; onDone: (
           if (files.length) run(files, b && { x: b.left + b.width / 2, y: b.top + b.height / 2 })
         }} />
       {msg.length > 0 && <div role="status" className="small">{msg.map((m) => <p key={m}>{m}</p>)}</div>}
-    </div>
-  )
-}
-
-// ---------- Gym
-
-function lastSetsFor(gym: GymLog[], workout: 'A' | 'B', exercise: string, before: string): GymSet[] {
-  return gym
-    .filter((g) => g.workout === workout && g.date < before)
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .map((g) => g.exercises.find((e) => e.exercise === exercise))
-    .filter((e): e is GymSet => !!e && e.setsDone > 0)
-}
-
-function GymSection({ params }: { params: URLSearchParams }) {
-  const { gym, daily, profile, refresh } = useData()
-  const editing = gym.find((g) => g.id === params.get('id'))
-  const [date, setDate] = useState(editing?.date ?? params.get('date') ?? today())
-  const [workout, setWorkout] = useState<'A' | 'B'>(editing?.workout ?? (params.get('w') as 'A' | 'B') ?? (sessionOn(today())?.kind === 'gymB' ? 'B' : 'A'))
-  const [rpe, setRpe] = useState(editing?.rpe ? String(editing.rpe) : '')
-  const [notes, setNotes] = useState(editing?.notes ?? '')
-  const [kcal, setKcal] = useState(editing?.kcal ? String(editing.kcal) : '')
-  const saved = params.get('saved') === '1'
-  const ready = dayReadiness(profile, daily, date)
-
-  const program = useMemo(() => gymProgram(workout), [workout, profile])
-  const initialSets = useMemo(() => program.map((ex): GymSet => {
-    const prev = editing?.workout === workout ? editing.exercises.find((e) => e.exercise === ex.name) : undefined
-    if (prev) return { ...prev }
-    const last = lastSetsFor(gym, workout, ex.name, date)[0]
-    return { exercise: ex.name, weightKg: last?.weightKg, setsDone: 0, easy: false }
-  }), [program, workout, editing, gym, date])
-  const [sets, setSets] = useState<GymSet[]>(initialSets)
-  useEffect(() => setSets(initialSets), [initialSets])
-  // Latihan di luar program (mis. shoulder press) tetap tersimpan dan bisa diubah.
-  const initialExtras = useMemo(() => extraExercises(editing, workout, program), [editing, workout, program])
-  const [extras, setExtras] = useState<GymSet[]>(initialExtras)
-  useEffect(() => setExtras(initialExtras), [initialExtras])
-  const [newEx, setNewEx] = useState('')
-  const updX = (i: number, patch: Partial<GymSet>) => setExtras(extras.map((s, j) => (j === i ? { ...s, ...patch } : s)))
-  function addExtra() {
-    const name = newEx.trim()
-    if (!name || [...sets, ...extras].some((e) => e.exercise.toLowerCase() === name.toLowerCase())) return
-    setExtras([...extras, { exercise: name, setsDone: 0 }])
-    setNewEx('')
-  }
-
-  const upd = (i: number, patch: Partial<GymSet>) => setSets(sets.map((s, j) => (j === i ? { ...s, ...patch } : s)))
-
-  async function submit() {
-    const now = Date.now()
-    const id = editing?.id ?? uid()
-    if (!editing) celebrate()
-    await saveGym({
-      id, date, workout, exercises: [...sets, ...extras], rpe: num(rpe), notes: notes.trim() || undefined, kcal: num(kcal),
-      createdAt: editing?.createdAt ?? now, updatedAt: now,
-    })
-    await refresh()
-    // Pindah ke mode ubah supaya simpan berikutnya tidak membuat entri ganda.
-    location.hash = href('catat', { tab: 'gym', id, saved: '1' })
-  }
-
-  return (
-    <>
-      <Card title={editing ? 'Ubah sesi gym' : 'Sesi gym'}>
-        <div className="row2">
-          <Field label="Tanggal"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
-          <Field label="Program">
-            <Segmented value={workout} onChange={setWorkout} options={[{ value: 'A', label: 'Gym A' }, { value: 'B', label: 'Gym B' }]} />
-          </Field>
-        </div>
-        {ready.level !== 'unknown' && ready.level !== 'green' && (
-          <p className="swap"><LevelBadge level={ready.level} /> {ready.headline}{ready.noLoadIncrease ? '. Jangan naikkan beban hari ini.' : ''}</p>
-        )}
-        {!profile.trackBp && !!profile.medName && <p className="hint">{NO_BP_NOTE}</p>}
-        <RestTimer />
-        <ol className="exercises">
-          {program.map((ex, i) => {
-            const s = sets[i]
-            if (!s) return null
-            const hist = lastSetsFor(gym, workout, ex.name, date)
-            const progress = hist.length >= 2 && hist[0].easy && hist[1].easy && !ready.noLoadIncrease
-            return (
-              <li key={ex.name} className={s.setsDone >= ex.sets ? 'complete' : ''}>
-                <div className="ex-h">
-                  <b>{ex.name}</b> <span className="muted">{ex.prescription}</span>
-                  {ex.cue && <div className="muted small">{ex.cue}</div>}
-                  {hist[0] && <div className="muted small">Terakhir: {hist[0].weightKg ? `${hist[0].weightKg} kg` : 'tanpa beban'}, {hist[0].setsDone} set</div>}
-                  {progress && <div className="up">↑ 2 sesi terakhir ringan: naikkan 1–2,5 kg</div>}
-                  <MoveToggle id={moveFor(ex)} name={ex.name} />
-                </div>
-                <div className="ex-c">
-                  <label className="kg"><input inputMode="decimal" aria-label="Beban kg" value={s.weightKg ?? ''} onChange={(e) => upd(i, { weightKg: num(e.target.value) })} placeholder="kg" /></label>
-                  <div className="sets" role="group" aria-label="Set selesai">
-                    {Array.from({ length: ex.sets }, (_, k) => (
-                      <button key={k} className={k < s.setsDone ? 'on' : ''} onClick={() => upd(i, { setsDone: k < s.setsDone ? k : k + 1 })} aria-label={`Set ${k + 1}`}>{k + 1}</button>
-                    ))}
-                  </div>
-                  <label className="check small"><input type="checkbox" checked={!!s.easy} onChange={(e) => upd(i, { easy: e.target.checked })} /> ringan</label>
-                </div>
-              </li>
-            )
-          })}
-          {extras.map((s, i) => (
-            <li key={s.exercise} className={s.setsDone >= 3 ? 'complete' : ''}>
-              <div className="ex-h">
-                <b>{s.exercise}</b> <span className="muted">tambahan</span>
-                <button type="button" className="link small danger" onClick={() => setExtras(extras.filter((_, j) => j !== i))}>Hapus</button>
-                <MoveToggle id={moveFor({ name: s.exercise })} name={s.exercise} />
-              </div>
-              <div className="ex-c">
-                <label className="kg"><input inputMode="decimal" aria-label={`Beban kg ${s.exercise}`} value={s.weightKg ?? ''} onChange={(e) => updX(i, { weightKg: num(e.target.value) })} placeholder="kg" /></label>
-                <div className="sets" role="group" aria-label={`Set selesai ${s.exercise}`}>
-                  {Array.from({ length: Math.max(3, s.setsDone) }, (_, k) => (
-                    <button key={k} className={k < s.setsDone ? 'on' : ''} onClick={() => updX(i, { setsDone: k < s.setsDone ? k : k + 1 })} aria-label={`Set ${k + 1}`}>{k + 1}</button>
-                  ))}
-                </div>
-                <label className="check small"><input type="checkbox" checked={!!s.easy} onChange={(e) => updX(i, { easy: e.target.checked })} /> ringan</label>
-              </div>
-            </li>
-          ))}
-        </ol>
-        <div className="row add-ex">
-          <input aria-label="Nama latihan tambahan" value={newEx} onChange={(e) => setNewEx(e.target.value)} placeholder="Latihan lain, mis. Shoulder press"
-            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addExtra() } }} />
-          <button type="button" className="btn" onClick={addExtra} disabled={!newEx.trim()}>Tambah</button>
-        </div>
-        <div className="row2">
-          <Field label="RPE sesi (1–10)" hint="Target 6–7"><input inputMode="numeric" value={rpe} onChange={(e) => setRpe(e.target.value)} /></Field>
-          <Field label="Kalori (kkal)" hint="dari jam, kalau ada"><input inputMode="numeric" value={kcal} onChange={(e) => setKcal(e.target.value)} placeholder="200" /></Field>
-        </div>
-        <Field label="Catatan"><input value={notes} onChange={(e) => setNotes(e.target.value)} /></Field>
-        <div className="row">
-          <button className="btn primary" onClick={submit}>Simpan sesi</button>
-          {saved && <span role="status">✓ Tersimpan</span>}
-        </div>
-        <details className="rules">
-          <summary>Aturan gym</summary>
-          <ul>{GYM_RULES.map((r) => <li key={r}>{r}</li>)}</ul>
-        </details>
-      </Card>
-    </>
-  )
-}
-
-function RestTimer() {
-  const [left, setLeft] = useState(0)
-  useEffect(() => {
-    if (left <= 0) return
-    const t = setTimeout(() => {
-      setLeft(left - 1)
-      if (left === 1) navigator.vibrate?.([200, 100, 200])
-    }, 1000)
-    return () => clearTimeout(t)
-  }, [left])
-  return (
-    <div className="timer">
-      <span>Istirahat antar set:</span>
-      {left > 0 ? (
-        <>
-          <b className="mono">{formatDuration(left)}</b>
-          <button className="link" onClick={() => setLeft(0)}>Stop</button>
-        </>
-      ) : (
-        <>
-          <button className="btn small" onClick={() => setLeft(60)}>60"</button>
-          <button className="btn small" onClick={() => setLeft(90)}>90"</button>
-        </>
-      )}
     </div>
   )
 }
