@@ -192,7 +192,7 @@ function DataTable({ series, yFormat }: { series: Series[]; yFormat: (v: number)
 }
 
 export function BarChart(props: {
-  bars: { label: string; value: number; target?: number; highlight?: boolean }[]
+  bars: { label: string; tick?: string; value: number; target?: number; highlight?: boolean }[]
   height?: number
   unit?: string
 }) {
@@ -230,7 +230,7 @@ export function BarChart(props: {
               ? `M${x},${sy(0)}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${sy(0)}Z`
               : ''
             return (
-              <g key={b.label} onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)} onPointerLeave={() => setHover(null)}>
+              <g key={i} onPointerEnter={() => setHover(i)} onPointerDown={() => setHover(i)} onPointerLeave={() => setHover(null)}>
                 <rect x={pad.l + band * i} y={pad.t} width={band} height={ih} fill="transparent" />
                 {b.target != null && b.target > 0 && (
                   <line x1={x - 3} x2={x + bw + 3} y1={sy(b.target)} y2={sy(b.target)} className="target" />
@@ -239,7 +239,7 @@ export function BarChart(props: {
                 {b.value > 0 && (hover === i || b.highlight) && (
                   <text x={cx} y={y - 4} className="axis value" textAnchor="middle">{b.value}</text>
                 )}
-                <text x={cx} y={height - 6} className="axis" textAnchor="middle">{b.label}</text>
+                <text x={cx} y={height - 6} className="axis" textAnchor="middle">{b.tick ?? b.label}</text>
               </g>
             )
           })}

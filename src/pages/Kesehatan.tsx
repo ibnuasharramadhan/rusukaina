@@ -40,13 +40,12 @@ function TensiTab({ params }: { params: URLSearchParams }) {
   return (
     <>
       {profile.medName && !!profile.medSchedule?.length && <MedsCard profile={profile} d={d} t={t} onSaved={refresh} />}
-      <DailySection params={params} />
-      <HealthCharts />
+      <DailySection params={params} middle={<HealthCharts />} />
     </>
   )
 }
 
-function DailySection({ params }: { params: URLSearchParams }) {
+function DailySection({ params, middle }: { params: URLSearchParams; middle?: React.ReactNode }) {
   const { daily, profile, refresh } = useData()
   const [date, setDate] = useState(params.get('date') ?? today())
   const [limit, setLimit] = useState(14)
@@ -56,6 +55,7 @@ function DailySection({ params }: { params: URLSearchParams }) {
         <Field label="Tanggal"><input type="date" value={date} onChange={(e) => setDate(e.target.value)} /></Field>
         <DailyForm key={date} date={date} />
       </Card>
+      {middle}
       <Card title="Riwayat harian">
         {!daily.length && <p className="muted">Belum ada catatan.</p>}
         <ul className="history">

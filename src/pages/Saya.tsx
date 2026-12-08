@@ -359,7 +359,7 @@ function ProfileForm() {
   return (
     <Card title="Profil">
       <form className="form" onSubmit={submit}>
-        <div className="row3">
+        <div className="row2">
           <Field label="Nama"><input value={f.name} onChange={set('name')} /></Field>
           <Field label="Tanggal lahir"><input type="date" value={f.birthDate} onChange={set('birthDate')} /></Field>
         </div>
